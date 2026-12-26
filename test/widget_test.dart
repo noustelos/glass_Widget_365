@@ -124,6 +124,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('moves to the new day at midnight', (tester) async {
+    var now = DateTime(2027, 1, 5, 23, 59, 30);
+    tester.view.physicalSize = const Size(380, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Outside runAsync, so that pump() moves the minute timer
+    await tester.pumpWidget(OrthodoxyApp(clock: () => now));
+    for (var i = 0; i < 100 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump();
+    }
+    expect(find.text('5 Ιανουαρίου'), findsOneWidget);
+    now = DateTime(2027, 1, 6, 0, 0, 10);
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text('6 Ιανουαρίου'), findsOneWidget);
+    expect(find.text('Φώτης, Φωτεινή κ.ά.'), findsOneWidget);
+    expect(find.text('Τετάρτη, 6 Ιανουαρίου 2027'), findsOneWidget);
+  });
+
+  testWidgets('search says when nothing is found, and a tap on a date opens the day', (tester) async {
+    await pumpAt(tester, DateTime(2027, 1, 6, 10));
+    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'ξξξ');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Δεν βρέθηκε'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Νίκος');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6 Δεκεμβρίου'));
+    await tester.pumpAndSettle();
+    expect(find.text('6 Δεκεμβρίου 2027'), findsOneWidget);
+  });
+
   test('typed dates are read day first, with any usual separator', () {
     for (final text in ['8/4/2029', '08/04/2029', '8.4.2029', '8-4-29', '8 4 2029', ' 08,04,29 ']) {
       expect(parseTypedDate(text), DateTime(2029, 4, 8), reason: text);
