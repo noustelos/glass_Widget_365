@@ -280,7 +280,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     final feast = kIsWeb ? null : _reminderFeastDate(item);
     if (feast == null) return const SizedBox.shrink();
     final bool isScheduled = _scheduledDates.contains(dateKey(feast));
-    return IconButton(icon: Icon(isScheduled ? Icons.notifications_active : Icons.notifications_active_outlined, semanticLabel: 'Υπενθύμιση', color: isScheduled ? primaryGold : idleColor, size: 18), onPressed: () => _scheduleReminder(item));
+    return IconButton(style: _rowButton, icon: Icon(isScheduled ? Icons.notifications_active : Icons.notifications_active_outlined, semanticLabel: 'Υπενθύμιση', color: isScheduled ? primaryGold : idleColor, size: 18), onPressed: () => _scheduleReminder(item));
   }
 
   Future<void> loadAllDataSources() async {
@@ -404,6 +404,9 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   // As wide as a finger, but low, so that the quote keeps its room.
   static final ButtonStyle _cardButton = IconButton.styleFrom(minimumSize: const Size(48, 38), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap);
 
+  // Narrow enough for the translation switch, bell, copy and share in one line.
+  static final ButtonStyle _rowButton = IconButton.styleFrom(minimumSize: const Size(40, 40), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap);
+
   Widget _buildMainCard(double w, double h, double radius) {
     if (isLoading) return Center(child: CircularProgressIndicator(color: primaryGold));
     bool isMajorHoliday = tomorrowData != null && (tomorrowData!['priority'] ?? 0) >= 100;
@@ -506,8 +509,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
                 ? const Text("Αναζητήστε όνομα...", style: TextStyle(color: Colors.white24, fontSize: 13))
                 : const Text("Δεν βρέθηκε.\nΔοκιμάστε άλλο όνομα ή εορτή.", textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 13))) : (selectedResult != null) ? _buildSelectionView() : _buildSearchResultsList()),
               ],
-              const SizedBox(height: 8),
-              TextButton(onPressed: () => _launchURL("https://365orthodoxy.com"), child: Text("365orthodoxy.com", style: TextStyle(color: const Color(0xFFC5A059).withOpacity(0.7), fontSize: 11, letterSpacing: 1.1))),
+              TextButton(onPressed: () => _launchURL("https://365orthodoxy.com"), style: TextButton.styleFrom(minimumSize: const Size(48, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: Text("365orthodoxy.com", style: TextStyle(color: const Color(0xFFC5A059).withOpacity(0.7), fontSize: 11, letterSpacing: 1.1))),
             ])
           )))),
     ]);
@@ -574,30 +576,34 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   }
 
   Widget _buildSelectionView() {
-    return SingleChildScrollView(padding: const EdgeInsets.only(top: 10), child: Column(children: [
+    final names = namesOf(selectedResult).join(', '); // many names are a little smaller, so that the quote fits too
+    // A long text scrolls; the row with the translation, copy and share stays in view under it
+    return Column(children: [
+      Expanded(child: SingleChildScrollView(padding: const EdgeInsets.only(top: 10), child: Column(children: [
       // With the year: the calendar opens any from 2024 to four years ahead. Random quotes have no date.
       SelectableText(selectedResult!['display_date'] == null ? "" : "${selectedResult!['display_date']} ${(selectedResult!['date'] as String).substring(0, 4)}", textAlign: TextAlign.center, style: TextStyle(color: primaryGold, fontSize: 11, fontWeight: FontWeight.bold)),
-      _buildTitle(selectedResult, 21, 14, namesOf(selectedResult).join(', '), wrap: true),
-      Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5), child: Text(showModernSearch ? (selectedResult!['translation'] ?? "") : (selectedResult!['quote'] ?? ""), textAlign: TextAlign.center, style: TextStyle(color: lightGold, fontStyle: FontStyle.italic, fontSize: 18, height: 1.2))),
+      _buildTitle(selectedResult, names.length > 34 ? 17 : 21, 14, names, wrap: true),
+      Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5), child: Text(showModernSearch ? (selectedResult!['translation'] ?? "") : (selectedResult!['quote'] ?? ""), textAlign: TextAlign.center, style: TextStyle(color: lightGold, fontStyle: FontStyle.italic, fontSize: 18, height: 1.2))),
       if (selectedResult!['reference'] != null) Text(selectedResult!['reference'], style: const TextStyle(color: Colors.white38, fontSize: 11), textAlign: TextAlign.center),
-      const SizedBox(height: 12),
+      ]))),
+      const SizedBox(height: 4),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        _buildCustomSwitch(showModernSearch, (v) => setState(() => showModernSearch = v), label: 'Μετάφραση', withBorder: true),
+        const SizedBox(width: 8),
         _buildReminderButton(selectedResult, Colors.white70),
-        IconButton(icon: const Icon(Icons.copy, semanticLabel: 'Αντιγραφή', color: Colors.white70, size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: "${selectedResult!['quote']}\n${selectedResult!['reference'] ?? ''}"))),
-        IconButton(icon: const Icon(Icons.share, semanticLabel: 'Κοινοποίηση', color: Colors.white70, size: 18), onPressed: () => Share.share("${selectedResult!['quote']}\n${selectedResult!['reference'] ?? ''}")),
+        IconButton(style: _rowButton, icon: const Icon(Icons.copy, semanticLabel: 'Αντιγραφή', color: Colors.white70, size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: "${selectedResult!['quote']}\n${selectedResult!['reference'] ?? ''}"))),
+        IconButton(style: _rowButton, icon: const Icon(Icons.share, semanticLabel: 'Κοινοποίηση', color: Colors.white70, size: 18), onPressed: () => Share.share("${selectedResult!['quote']}\n${selectedResult!['reference'] ?? ''}")),
       ]),
-      const SizedBox(height: 8),
-      _buildCustomSwitch(showModernSearch, (v) => setState(() => showModernSearch = v), withGlobe: true, withBorder: true),
-    ]));
+    ]);
   }
 
-  Widget _buildCustomSwitch(bool value, Function(bool) onChanged, {bool withGlobe = false, bool withBorder = false}) {
-    return Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-      if (withGlobe) const Padding(padding: EdgeInsets.only(right: 12), child: Icon(Icons.public, color: Colors.white54, size: 18)),
-      Semantics(label: 'Νέα ελληνικά', toggled: value, child: GestureDetector(onTap: () => onChanged(!value), child: Container(width: 48, height: 26, padding: const EdgeInsets.all(3), decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: withBorder ? primaryGold.withOpacity(0.6) : Colors.white30, width: 1.5), color: value ? Colors.white.withOpacity(0.15) : Colors.black38),
+  Widget _buildCustomSwitch(bool value, Function(bool) onChanged, {String? label, bool withBorder = false}) {
+    return Semantics(label: label == null ? 'Μετάφραση' : null, toggled: value, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onChanged(!value), child: SizedBox(height: 40, child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+      if (label != null) Padding(padding: const EdgeInsets.only(right: 8), child: Text(label, style: const TextStyle(color: Colors.white70, fontSize: 14))),
+      Container(width: 48, height: 26, padding: const EdgeInsets.all(3), decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: withBorder ? primaryGold.withOpacity(0.6) : Colors.white30, width: 1.5), color: value ? Colors.white.withOpacity(0.15) : Colors.black38),
         child: AnimatedAlign(duration: const Duration(milliseconds: 250), curve: Curves.easeInOut, alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(width: 18, height: 18, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white)))))),
-    ]);
+          child: Container(width: 18, height: 18, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white)))),
+    ]))));
   }
 }
 

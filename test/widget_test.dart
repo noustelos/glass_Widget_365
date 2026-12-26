@@ -157,6 +157,29 @@ void main() {
     expect(find.text('6 Δεκεμβρίου 2027'), findsOneWidget);
   });
 
+  testWidgets('the translation switch is always in view beside copy and share', (tester) async {
+    await pumpAt(tester, DateTime(2027, 1, 6, 10), width: 300);
+    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.pumpAndSettle();
+    final panel = find.ancestor(of: find.text('Μετάφραση'), matching: find.byType(GlassWidget)).first;
+    final copy = find.descendant(of: panel, matching: find.byIcon(Icons.copy));
+    for (final day in ['6/1/2027', '8/4/2029', '25/12/2028', '30/1/2027']) {
+      await tester.tap(find.byIcon(Icons.calendar_month));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.descendant(of: find.byType(DateDialog), matching: find.byType(TextField)), day);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Μετάφραση').hitTestable(), findsOneWidget, reason: day);
+      expect(copy.hitTestable(), findsOneWidget, reason: day);
+      expect(tester.getCenter(find.text('Μετάφραση')).dy, closeTo(tester.getCenter(copy).dy, 2));
+    }
+    await tester.tap(find.text('Νέο')); // no overflow with a random quote either
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   test('typed dates are read day first, with any usual separator', () {
     for (final text in ['8/4/2029', '08/04/2029', '8.4.2029', '8-4-29', '8 4 2029', ' 08,04,29 ']) {
       expect(parseTypedDate(text), DateTime(2029, 4, 8), reason: text);
@@ -270,7 +293,7 @@ void main() {
     await tester.tap(find.text('Νέο'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.copy), findsWidgets);
-    expect(find.byIcon(Icons.public), findsOneWidget);
+    expect(find.text('Μετάφραση'), findsOneWidget);
     expect(find.byIcon(Icons.notifications_active_outlined), findsNothing);
   });
 }
