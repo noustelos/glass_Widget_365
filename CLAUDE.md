@@ -114,8 +114,8 @@ Approved by the owner and put live on 26 December 2026. The owner wants the Gree
 - `reference` has one style: «Κατά Ματθαίον 5:8», «Α΄ Προς Κορινθίους 13:8», «Ψαλμός 33:15» (Septuagint numbers),
   «Απολυτίκιο Αγίου Νικολάου», «Άγιος Ιωάννης της Κλίμακος».
 - Still open, for the owner's philologist friend (old and new side by side: https://claude.ai/artifact/MdB1NVZ5nLt3fvQo7CqcFM): 2/1, 4/2, 2/5, 12/5, 12/7, 14/7, 24/8, 21/10, 9/11, 2/12, 7/12, 29/12 (day/month).
-- The random quotes (`extra_quotes.json`) were checked the same way: 256 became 207. **Waiting for the owner's approval on branch
-  `fix/random-quotes`; not live.** Old and new side by side: https://claude.ai/artifact/5dSb4MZ6RrteiVcm42mCKL
+- The random quotes (`extra_quotes.json`) were checked the same way: 256 became 207, approved by the owner and put live on
+  26 December 2026. Old and new side by side: https://claude.ai/artifact/5dSb4MZ6RrteiVcm42mCKL
   - The sources also included the Gerontikon (alphabetical collection) and Nilus «Περὶ προσευχῆς» on ldysinger.com, and St Isaac
     on el.wikisource. `reference` for the Gerontikon: «Αββάς Ποιμήν, Γεροντικό», «Μέγας Αντώνιος, Γεροντικό».
   - Taken out: 49 modern sayings of Sts Porphyrios and Paisios, because no book and page could be found. They are still in git
