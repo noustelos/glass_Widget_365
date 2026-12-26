@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:orthodoxy_widget_365/host_page.dart';
 import 'package:orthodoxy_widget_365/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,6 +48,26 @@ void main() {
     expect(find.text('Κυριακή του Πάσχα'), findsOneWidget);
     await pumpAt(tester, DateTime(2027, 4, 12, 10));
     expect(find.text('Οσία Ανθούσα'), findsOneWidget);
+  });
+
+  testWidgets('goes back to the first view when the page around it asks', (tester) async {
+    await pumpAt(tester, DateTime(2027, 1, 6, 10));
+    final panel = find.ancestor(of: find.byType(TextField), matching: find.byType(AnimatedOpacity)).first;
+    expect(tester.widget<AnimatedOpacity>(panel).opacity, 0);
+
+    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Νίκος');
+    await tester.tap(find.byIcon(Icons.calendar_month));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+
+    homeRequest.ring();
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
+    expect(tester.widget<AnimatedOpacity>(panel).opacity, 0);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(find.text('Φώτης, Φωτεινή κ.ά.'), findsOneWidget);
   });
 
   testWidgets('announces a major feast across a month and year boundary', (tester) async {

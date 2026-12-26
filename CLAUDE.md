@@ -50,6 +50,8 @@ The UI lives in `lib/main.dart`. Pure-Dart files hold the logic: `lib/church_cal
 
 - **`OrthodoxyHomePage`** — the entire app state: today/tomorrow data, search, date picker, reminders, and a three-layer stacked UI (main card → "micro drawer" toolbar → full-screen "macro drawer" with search/calendar). All sizes are proportional to a clamped width `w` (300–380px) so the widget scales — keep new UI dimensions as multiples of `w`, not absolute pixels.
 - **`GlassWidget`** — the reusable glassmorphism container (BackdropFilter blur + gradient borders/shadows, all proportional to width). Every card uses it.
+- **`lib/host_page.dart`** — on the web, the message `365orthodoxy:home` from the page around the widget brings it back to its first view
+  (`_goHome`: drawers, calendar and search closed; the chosen place stays). The landing page sends it when the opened phone is closed.
 - **`AstroEngine`** — sunrise/sunset (NOAA's equations; within a minute of the US Naval Observatory's published times, see `test/sun_times_test.dart`) and moon phase. The visitor picks the place in the search panel; Athens is the default and the name is always shown. Times are always Greek time (`Europe/Athens` via `timezone`), never the visitor's zone.
 - **`lib/places.dart`** — the 93 towns and islands of Greece and Cyprus (coordinates from GeoNames, not from memory), Athens first and the rest alphabetical, with other words people may search for (town, island group, region). No location permission is asked, on purpose.
 - **`MobileBackground`** — dark gradient + radial orbs rendered behind the widget stack **only when `!kIsWeb`**, so the glass blur has something to act on in the standalone apps. On web nothing is rendered and the page stays transparent.
