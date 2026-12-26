@@ -51,23 +51,42 @@ void main() {
 
   testWidgets('announces a major feast across a month and year boundary', (tester) async {
     await pumpAt(tester, DateTime(2026, 12, 31, 10));
-    expect(find.text('Αύριο: Μέγας Βασίλειος'), findsOneWidget);
+    expect(find.text('Αύριο: Βασίλης, Βασιλική κ.ά.'), findsOneWidget);
     await pumpAt(tester, DateTime(2027, 5, 1, 10));
     expect(find.text('Αύριο: Κυριακή του Πάσχα'), findsOneWidget);
     await pumpAt(tester, DateTime(2027, 1, 2, 10));
     expect(find.textContaining('Αύριο:'), findsNothing);
   });
 
+  testWidgets('names lead and the feast is smaller, except on the great days of the Easter cycle', (tester) async {
+    double size(String text) => tester.widget<Text>(find.text(text)).style!.fontSize!;
+    await pumpAt(tester, DateTime(2027, 1, 6, 10));
+    expect(size('Φώτης, Φωτεινή κ.ά.'), greaterThan(size('Τα Άγια Θεοφάνεια') * 1.4));
+    await pumpAt(tester, DateTime(2027, 5, 2, 10));
+    expect(size('Κυριακή του Πάσχα'), greaterThan(size('Τάσος, Αναστασία κ.ά.')));
+
+    // A tap opens the panel with every name of the day
+    await pumpAt(tester, DateTime(2027, 1, 6, 10));
+    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ουρανία'), findsOneWidget);
+  });
+
+  // By quarter, so that they can run side by side (--name "quarter 1").
   for (final width in [300.0, 390.0]) {
-    testWidgets('main card fits on every day of 2027 at $width px', (tester) async {
-      final overflowing = <String>[];
-      for (var d = DateTime(2027); d.year == 2027; d = DateTime(2027, d.month, d.day + 1)) {
-        await pumpAt(tester, DateTime(2027, d.month, d.day, 10), width: width);
-        final error = tester.takeException();
-        if (error != null) overflowing.add('${d.month}/${d.day}: ${'$error'.split('\n').first}');
-      }
-      expect(overflowing, isEmpty);
-    });
+    for (var quarter = 1; quarter <= 4; quarter++) {
+      testWidgets('main card fits on every day of 2027 at $width px, quarter $quarter', (tester) async {
+        final overflowing = <String>[];
+        final end = DateTime(2027, quarter * 3 + 1);
+        for (var d = DateTime(2027, quarter * 3 - 2); d.isBefore(end); d = DateTime(2027, d.month, d.day + 1)) {
+          await pumpAt(tester, DateTime(2027, d.month, d.day, 10), width: width);
+          final error = tester.takeException();
+          final room = tester.getSize(find.byKey(const ValueKey('quote'))).height;
+          if (error != null || room < 26) overflowing.add('${d.month}/${d.day}: $room ${'$error'.split('\n').first}');
+        }
+        expect(overflowing, isEmpty);
+      });
+    }
   }
 
   testWidgets('reminder goes to the next occurrence, 09:00 the day before', (tester) async {

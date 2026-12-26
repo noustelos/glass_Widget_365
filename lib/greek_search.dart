@@ -80,7 +80,10 @@ bool _hasName(String title, String name) {
           (word.length == stem.length || _endings.contains(word.substring(stem.length)))));
 }
 
-/// Entries whose feast matches [query], best match first.
+/// How many names of a day fit on the card; the rest are in the panel.
+const int shownNames = 3;
+
+/// Entries whose name day or feast matches [query], best match first.
 List<Map<String, dynamic>> searchSaints(List<Map<String, dynamic>> entries, String query) {
   final String q = normalizeGreek(query).trim();
   if (q.isEmpty) return [];
@@ -95,10 +98,18 @@ List<Map<String, dynamic>> searchSaints(List<Map<String, dynamic>> entries, Stri
       if (typed(e.value)) e.key,
   ];
 
+  /// 2 for a name day shown first on its day, 1 for any other name of the day.
+  int nameDay(Map<String, dynamic> entry) {
+    bool starts(Iterable<String> names) => names.any((n) => normalizeGreek(n).startsWith(q));
+    final shown = List<String>.from(entry['names'] as List? ?? const []);
+    if (starts(shown.take(shownNames))) return 2;
+    return starts(shown) || starts((entry['also'] as String? ?? '').split(' ')) ? 1 : 0;
+  }
+
   final scored = <({Map<String, dynamic> entry, int score})>[];
   for (final entry in entries) {
     final String title = normalizeGreek(entry['saint'] as String);
-    int score = 0;
+    int score = nameDay(entry) * 1000000;
     if (names.any((n) => _hasName(title, n)) || phrases.any(title.contains)) score += 10000;
     if (_hasName(title, q)) score += 10000;
     if (title.contains(q)) score += title.startsWith(q) ? 3000 : 1000;

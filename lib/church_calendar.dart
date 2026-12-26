@@ -28,13 +28,17 @@ String _monthDay(DateTime d) =>
 class ChurchCalendar {
   final Map<String, Map<String, dynamic>> _fixed;
   final List<Map<String, dynamic>> _movable;
+  final Map<String, dynamic> _fixedNames;
+  final List<dynamic> _movableNames;
 
-  ChurchCalendar({required List<dynamic> fixed, required List<dynamic> movable})
+  ChurchCalendar({required List<dynamic> fixed, required List<dynamic> movable, Map<String, dynamic> names = const {}})
       : _fixed = {
           for (final e in fixed)
             (e['date'] as String).substring(5): Map<String, dynamic>.from(e as Map),
         },
-        _movable = [for (final e in movable) Map<String, dynamic>.from(e as Map)];
+        _movable = [for (final e in movable) Map<String, dynamic>.from(e as Map)],
+        _fixedNames = names['fixed'] as Map<String, dynamic>? ?? const {},
+        _movableNames = names['movable'] as List<dynamic>? ?? const [];
 
   /// The feast shown for [date]: a movable feast wins over the fixed one, and
   /// between two movable feasts the higher priority wins.
@@ -46,10 +50,28 @@ class ChurchCalendar {
       if (placed['date'] != key) continue;
       if (best == null || _priority(placed) > _priority(best)) best = placed;
     }
-    if (best != null) return best;
+    if (best != null) return _named(best, date);
     // 29 February has no entry of its own; St Cassian is kept with the 28th.
     final fixed = _fixed[_monthDay(date)] ?? (_monthDay(date) == '02-29' ? _fixed['02-28'] : null);
-    return fixed == null ? null : _dated(fixed, date);
+    return fixed == null ? null : _named(_dated(fixed, date), date);
+  }
+
+  /// Adds who has a name day on [date]: `names` (the ones shown, commonest
+  /// first) and `also` (other forms and rarer names, for search only).
+  /// `feast_first` is set on the days of the Easter cycle that are no name day
+  /// of their own (Great Friday) or are above one (Pascha): the feast leads there.
+  Map<String, dynamic> _named(Map<String, dynamic> entry, DateTime date) {
+    final String key = dateKey(date);
+    final movable = [for (final n in _movableNames) if (dateKey(_placeOf(n, date.year)) == key) n as Map<String, dynamic>];
+    final blocks = [if (_fixedNames[_monthDay(date)] case final Map<String, dynamic> fixed) fixed, ...movable]
+      ..sort((a, b) => (b['rank'] as int).compareTo(a['rank'] as int));
+    return {
+      ...entry,
+      'names': <String>{for (final b in blocks) ...List<String>.from(b['names'] as List)}.toList(),
+      'also': blocks.map((b) => b['also']).join(' '),
+      'feast_first': entry['pascha_offset'] != null &&
+          (_priority(entry) >= 100 || movable.every((b) => (b['names'] as List).isEmpty)),
+    };
   }
 
   /// Every feast once, at its next occurrence on or after [from]. Fixed feasts
@@ -65,7 +87,7 @@ class ChurchCalendar {
       for (final e in _fixed.entries)
         next((y) => _dated(e.value, DateTime.parse('$y-${e.key}'))),
       for (final e in _movable) next((y) => _place(e, y)),
-    ]..sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
+    ].map((e) => _named(e, DateTime.parse(e['date'] as String))).toList()..sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
   }
 
   static int _priority(Map<String, dynamic> e) => e['priority'] as int? ?? 0;
@@ -77,14 +99,23 @@ class ChurchCalendar {
       };
 
   static Map<String, dynamic> _place(Map<String, dynamic> e, int year) {
+    final DateTime date = _placeOf(e, year);
+    final bool moved = e['fixed_date'] != null && _monthDay(date) != e['fixed_date'];
+    return _dated(moved ? {...e, 'saint': e['transferred_saint']} : e, date);
+  }
+
+  /// The day a movable feast or name day falls on in [year].
+  static DateTime _placeOf(Map<String, dynamic> e, int year) {
     final DateTime pascha = orthodoxPascha(year);
     DateTime offset(int days) => DateTime(pascha.year, pascha.month, pascha.day + days);
 
-    final String? fixedDate = e['fixed_date'] as String?;
-    if (fixedDate == null) return _dated(e, offset(e['pascha_offset'] as int));
-    if (pascha.isBefore(DateTime.parse('$year-${e['transfer_from']}'))) {
-      return _dated(e, DateTime.parse('$year-$fixedDate'));
+    if (e['sunday_from'] case final String from) {
+      final DateTime day = DateTime.parse('$year-$from');
+      return DateTime(day.year, day.month, day.day + (7 - day.weekday) % 7);
     }
-    return _dated({...e, 'saint': e['transferred_saint']}, offset(e['transfer_offset'] as int));
+    final String? fixedDate = e['fixed_date'] as String?;
+    if (fixedDate == null) return offset(e['pascha_offset'] as int);
+    if (pascha.isBefore(DateTime.parse('$year-${e['transfer_from']}'))) return DateTime.parse('$year-$fixedDate');
+    return offset(e['transfer_offset'] as int);
   }
 }
