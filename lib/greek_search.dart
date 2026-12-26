@@ -1,4 +1,4 @@
-import 'church_calendar.dart' show shownNames;
+import 'church_calendar.dart' show mainNames;
 
 const Map<String, String> _baseLetters = {
   'α': 'άὰᾶἀἁἂἃἄἅἆἇᾳᾴᾲᾷᾀᾁᾄᾅ',
@@ -104,7 +104,7 @@ List<Map<String, dynamic>> searchSaints(List<Map<String, dynamic>> entries, Stri
   int nameDay(Map<String, dynamic> entry) {
     bool starts(Iterable<String> names) => names.any((n) => normalizeGreek(n).startsWith(q));
     final shown = List<String>.from(entry['names'] as List? ?? const []);
-    if (starts(shown.take(shownNames))) return 2;
+    if (starts(shown.take(mainNames))) return 2;
     return starts(shown) || starts((entry['also'] as String? ?? '').split(' ')) ? 1 : 0;
   }
 

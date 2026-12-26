@@ -25,6 +25,26 @@ void main() {
     expect(orthodoxPascha(2028), DateTime(2028, 4, 16));
   });
 
+  test('the names of the main saints of the day come first', () {
+    String shown(int y, int m, int d, [int length = shownLength]) => shortNames(cal.entryFor(DateTime(y, m, d)), length: length);
+    expect(shown(2027, 9, 1), startsWith('Συμεών, '));
+    expect(shown(2027, 8, 16), 'Διομήδης, Γεράσιμος, Σταμάτης, Σταματία');
+    expect(shown(2027, 8, 16, oneLine), 'Διομήδης, Γεράσιμος');
+    expect(shown(2027, 8, 17), 'Μύρων, Στράτος, Λευκοθέα');
+    expect(inTwoLines(shown(2027, 8, 16)), 'Διομήδης, Γεράσιμος,\nΣταμάτης, Σταματία');
+    expect(inTwoLines(shown(2027, 8, 17)), 'Μύρων, Στράτος, Λευκοθέα');
+  });
+
+  test('no day ends in «κ.ά.», and the names left are counted', () {
+    for (var d = DateTime(2027); d.year == 2027; d = DateTime(d.year, d.month, d.day + 1)) {
+      final day = cal.entryFor(d), names = shortNames(day);
+      expect(names, isNot(contains('κ.ά')));
+      expect(namesLeft(day, names), names.isEmpty ? 0 : namesOf(day).length - names.split(', ').length, reason: '$d');
+    }
+    final august15 = cal.entryFor(DateTime(2027, 8, 15));
+    expect(namesLeft(august15, shortNames(august15)), 4);
+  });
+
   test('2027 movable feasts', () {
     expect(saint(2027, 3, 15), 'Καθαρά Δευτέρα');
     expect(saint(2027, 4, 24), 'Σάββατο του Λαζάρου');

@@ -24,17 +24,41 @@ String _monthDay(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 /// The most names of a day the card shows; the rest are in the panel.
-const int shownNames = 3;
+const int shownNames = 4;
+const int shownLength = 40;
 
-/// Who has a name day on the day of [entry], commonest first.
+/// The first names of a day, which a search ranks above the others.
+const int mainNames = 3;
+
+/// The letters that fit in one line of the card.
+const int oneLine = 24;
+
+/// Who has a name day on the day of [entry], those of the main saints first.
 List<String> namesOf(Map<String, dynamic>? entry) => List<String>.from(entry?['names'] as List? ?? const []);
 
-/// The names as the card shows them: three when they are short enough for one
-/// large line, otherwise two; «κ.ά.» when there are more.
-String shortNames(Map<String, dynamic>? entry) {
+/// The names as the card shows them: up to [shownNames], as many as fit in [length]
+/// letters but at least two. The owner wants no «κ.ά.»: the card says how many more there are.
+String shortNames(Map<String, dynamic>? entry, {int length = shownLength}) {
   final names = namesOf(entry);
-  String first(int n) => names.take(n).join(', ') + (names.length > n ? ' ${entry?['more'] ?? 'κ.ά.'}' : '');
-  return first(shownNames).length <= 24 ? first(shownNames) : first(2);
+  String first(int n) => names.take(n).join(', ');
+  var n = shownNames;
+  while (n > 2 && first(n).length > length) {
+    n--;
+  }
+  return first(n);
+}
+
+/// How many names of the day are not among [shown].
+int namesLeft(Map<String, dynamic>? entry, String shown) =>
+    shown.isEmpty ? 0 : namesOf(entry).length - shown.split(', ').length;
+
+/// Names too long for one large line, broken after the comma nearest their middle.
+String inTwoLines(String names) {
+  if (names.length <= oneLine) return names;
+  final commas = [for (var i = 0; i < names.length; i++) if (names[i] == ',') i];
+  if (commas.isEmpty) return names;
+  final middle = commas.reduce((a, b) => (2 * a - names.length).abs() <= (2 * b - names.length).abs() ? a : b);
+  return '${names.substring(0, middle + 1)}\n${names.substring(middle + 2)}';
 }
 
 /// Whether the names are the large text and the feast the small one.
@@ -42,7 +66,7 @@ bool namesLead(Map<String, dynamic>? entry) => namesOf(entry).isNotEmpty && entr
 
 /// The large text of a day: who celebrates or, on days without a name day and
 /// the great days of the Easter cycle, the feast.
-String feastTitle(Map<String, dynamic> entry) => namesLead(entry) ? shortNames(entry) : entry['saint'] as String;
+String feastTitle(Map<String, dynamic> entry, {int length = shownLength}) => namesLead(entry) ? shortNames(entry, length: length) : entry['saint'] as String;
 
 /// Combines the fixed feasts (one per day, stored year ignored) with the
 /// movable ones, which are placed relative to each year's Pascha.

@@ -48,13 +48,13 @@ void main() {
   testWidgets('card, panel, search, places and calendar are in English', (tester) async {
     await pumpAt(tester, DateTime(2027, 1, 1, 10));
     expect(find.text('1 January'), findsOneWidget);
-    expect(find.text('Vasilis, Vasiliki etc.'), findsOneWidget);
+    expect(find.textContaining('Vasilis, Vasiliki,\n'), findsOneWidget);
     expect(find.text('Saint Basil the Great'), findsOneWidget);
     expect(find.text('Ἡ ἀγάπη οὐδέποτε ἐκπίπτει.'), findsOneWidget);
     expect(find.text('1 Corinthians 13:8'), findsOneWidget);
     expect(greekShown(tester), isEmpty);
 
-    await tester.tap(find.text('Vasilis, Vasiliki etc.'));
+    await tester.tap(find.textContaining('Vasilis, Vasiliki,\n'));
     await tester.pumpAndSettle();
     expect(find.text('Friday, 1 January 2027'), findsOneWidget);
     expect(find.text('Translation'), findsOneWidget);
