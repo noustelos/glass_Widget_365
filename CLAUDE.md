@@ -164,8 +164,8 @@ Opened with `?lang=en` in the address; without it the widget is Greek and does n
   its feast day or its story compared with ours. 43 of the 382 titles have no article, so no «i». `python3 tool/check_wiki_links.py en` checks
   that all open. Namesakes left out on purpose: Theodora of Thessaloniki (29/8, ours is 5/4), Orestes of Cappadocia (13/12, ours 10/11),
   Saint George for George of Cyprus. For 7/5 the link is Cyril of Jerusalem, whose article tells of the cross in the sky.
-- The English page of the landing site (365orthodoxy.com/en) asks for `?lang=en`. To do: the film and the link picture of that page still
-  show the Greek widget; the 109 texts marked `ours` are to be read by an English-speaking Orthodox reader.
+- The English page of the landing site (365orthodoxy.com/en) asks for `?lang=en`; its film and link picture show the English
+  widget too. To do: the 109 texts marked `ours` are to be read by an English-speaking Orthodox reader.
 - Do not run two `flutter test` commands at once: they write to the same `build/unit_test_assets` and one may crash. One command with
   several files is fine.
 
