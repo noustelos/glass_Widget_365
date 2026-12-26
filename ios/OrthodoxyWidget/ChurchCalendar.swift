@@ -8,6 +8,8 @@ struct Feast: Equatable {
     /// The small text under it: the other of the two, or empty.
     var subtitle = ""
     let quote: String
+    /// The title with fewer names, for the sizes where all of them would be too small.
+    var shorterTitles: [String] = []
 }
 
 /// Swift twin of `lib/church_calendar.dart`: same JSON files, same rules.
@@ -104,16 +106,19 @@ struct ChurchCalendar {
         // Pascha, Great Week and the other great days of the Easter cycle keep the feast large.
         let feastFirst = entry.pascha_offset != nil
             && ((entry.priority ?? 0) >= 100 || moving.allSatisfy(\.names.isEmpty))
-        let line = Self.shortNames(shown)
+        let lines = Self.shortNames(shown), line = lines[0]
         let namesLead = !shown.isEmpty && !feastFirst
         return Feast(displayDate: "\(day) \(Self.monthsGenitive[month - 1])",
-                     title: namesLead ? line : saint, subtitle: namesLead ? saint : line, quote: entry.quote)
+                     title: namesLead ? line : saint, subtitle: namesLead ? saint : line, quote: entry.quote,
+                     shorterTitles: namesLead ? Array(lines.dropFirst()) : [])
     }
 
-    /// Three names when they are short, otherwise two; «κ.ά.» when there are more.
-    private static func shortNames(_ names: [String]) -> String {
-        func first(_ n: Int) -> String { names.prefix(n).joined(separator: ", ") + (names.count > n ? " κ.ά." : "") }
-        return first(3).count <= 24 ? first(3) : first(2)
+    /// Up to four names, as many as fit in 40 letters, then ever fewer down to two. No «κ.ά.»: the app shows the rest.
+    private static func shortNames(_ names: [String]) -> [String] {
+        func first(_ n: Int) -> String { names.prefix(n).joined(separator: ", ") }
+        var n = 4
+        while n > 2, first(n).count > 40 { n -= 1 }
+        return n > 2 ? stride(from: min(n, max(names.count, 2)), through: 2, by: -1).map(first) : [first(2)]
     }
 
     /// The feast of the calendar day that `date` falls on in `timeZone`.

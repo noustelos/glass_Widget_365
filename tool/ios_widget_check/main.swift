@@ -37,9 +37,15 @@ case "fit":
     ]
     var seen = Set<String>(), failures = 0, smallest: [String: (CGFloat, String)] = [:], numbered = 0
     let feasts = days(2026, 2045).compactMap(\.feast).filter { seen.insert($0.displayDate + $0.title + $0.subtitle).inserted }
-    for (w, h) in sizes {
-        for f in feasts {
-            let layout = FeastLayout(feast: f, size: CGSize(width: w, height: h))
+    // The sizes are worked out side by side, which takes a fraction of the time.
+    var layouts = [[FeastLayout]](repeating: [], count: sizes.count)
+    let lock = NSLock()
+    DispatchQueue.concurrentPerform(iterations: sizes.count) { i in
+        let done = feasts.map { FeastLayout(feast: $0, size: CGSize(width: sizes[i].0, height: sizes[i].1)) }
+        lock.withLock { layouts[i] = done }
+    }
+    for (i, (w, h)) in sizes.enumerated() {
+        for (f, layout) in zip(feasts, layouts[i]) {
             if layout.overflows { failures += 1; print("FAIL \(w)x\(h) \(f.displayDate) \(f.title)") }
             if w == 158, !layout.day.isEmpty { numbered += 1 }
             let size = (layout.quote?.size ?? layout.title.size)

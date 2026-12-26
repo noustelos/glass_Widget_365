@@ -61,7 +61,18 @@ struct FeastLayout {
     /// Didot's digits fill about seven tenths of their size, so the number needs no taller line.
     var dayHeight: CGFloat { daySize * 0.78 }
 
+    /// As many names as leave them easy to read, or as large as two names would be.
     init(feast: Feast, size: CGSize) {
+        self.init(title: feast.shorterTitles.last ?? feast.title, feast: feast, size: size)
+        guard !feast.shorterTitles.isEmpty else { return }
+        let least = min(title.size, (kind == .medium ? 17 : 15) * scale)
+        for more in [feast.title] + feast.shorterTitles.dropLast() {
+            let layout = FeastLayout(title: more, feast: feast, size: size)
+            if !layout.overflows, layout.title.size >= least { self = layout; return }
+        }
+    }
+
+    private init(title shown: String, feast: Feast, size: CGSize) {
         let kind: Kind = size.height < 100 ? .lock : size.width > size.height * 1.5 ? .medium : .small
         self.kind = kind
         let scale = size.height / (kind == .lock ? 72 : 158)
@@ -80,7 +91,7 @@ struct FeastLayout {
         var chosen: (step: Step, title: FittedText, subtitle: FittedText?, quote: FittedText?)?
         var fits = false
         for step in Self.steps(kind) where !fits && (step.day == 0 || numbered) {
-            let title = Self.fit(feast.title, size: step.saint * scale, leading: kind == .lock ? 1.08 : 1.14, width: width)
+            let title = Self.fit(shown, size: step.saint * scale, leading: kind == .lock ? 1.08 : 1.14, width: width)
             let under = kind == .lock || feast.subtitle.isEmpty ? nil
                 : Self.fit(feast.subtitle, size: max(11, step.saint * 0.58) * scale, leading: 1.2, width: width)
             let quote = kind == .medium ? Self.fit(feast.quote, size: step.quote * scale, leading: 1.2, width: width) : nil
