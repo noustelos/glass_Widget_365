@@ -309,6 +309,15 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
     }
   }
 
+  /// The iPhone and the iPad open the share sheet only if told which button it comes from.
+  Widget _buildShareButton(Map<String, dynamic>? item, bool modern, {required double size, ButtonStyle? style}) => Builder(builder: (context) => IconButton(
+      style: style,
+      icon: Icon(Icons.share, semanticLabel: words.share, color: look.on(Colors.white70), size: size),
+      onPressed: () {
+        final button = context.findRenderObject() as RenderBox;
+        Share.share(_textToSend(item, modern), sharePositionOrigin: button.localToGlobal(Offset.zero) & button.size);
+      }));
+
   /// Bell button, or nothing where a reminder cannot work: notifications are
   /// never delivered on web, and random quotes have no feast date.
   Widget _buildReminderButton(Map<String, dynamic>? item, Color idleColor) {
@@ -516,7 +525,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
       look: look, height: w * 0.18, width: w, radius: radius, isLight: true, 
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
         _buildCustomSwitch(showModernMain, (v) => setState(() => showModernMain = v)),
-        IconButton(icon: Icon(Icons.share, semanticLabel: words.share, color: look.on(Colors.white70), size: 20), onPressed: () => Share.share(_textToSend(todayData, showModernMain))),
+        _buildShareButton(todayData, showModernMain, size: 20),
         IconButton(icon: Icon(Icons.copy, semanticLabel: words.copy, color: look.on(Colors.white70), size: 20), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(todayData, showModernMain)))),
         IconButton(icon: Icon(Icons.grid_view_rounded, semanticLabel: words.searchAndCalendar, color: look.on(Colors.white), size: 22), onPressed: () => setState(() { isMicroDrawerOpen = false; isMacroDrawerOpen = true; })),
       ])
@@ -645,7 +654,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
         const SizedBox(width: 8),
         _buildReminderButton(selectedResult, look.on(Colors.white70)),
         IconButton(style: _rowButton, icon: Icon(Icons.copy, semanticLabel: words.copy, color: look.on(Colors.white70), size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(selectedResult, showModernSearch)))),
-        IconButton(style: _rowButton, icon: Icon(Icons.share, semanticLabel: words.share, color: look.on(Colors.white70), size: 18), onPressed: () => Share.share(_textToSend(selectedResult, showModernSearch))),
+        _buildShareButton(selectedResult, showModernSearch, size: 18, style: _rowButton),
       ]),
     ]);
   }

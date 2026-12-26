@@ -161,8 +161,8 @@ Code: iPhone medium, small and lock screen are written on branch `feat/ios-widge
 and seen in the simulator (iPhone 17, iOS 27.3), all three sizes, also on Pascha, Great Friday, 29 February and the days with the
 smallest text: everything fits, and the day changes by itself.
 - The extension was built alone, in a copy, inside a small host app. The whole
-  Flutter app was then built too, without CocoaPods (`flutter assemble`, the plugins compiled by hand); it opens only if marked as built with the
-  iOS 18 SDK (see «App Store blockers»). Not tried yet: the usual `flutter build ipa`, a real iPhone, other phone sizes.
+  Flutter app was then built too, without CocoaPods (`flutter assemble`, the plugins compiled by hand); it opens
+  and works on iOS 27.3 (see «App Store blockers»): share, the «i», the bell, going away and coming back. Not tried yet: the usual `flutter build ipa`, a real iPhone, other phone sizes.
 - Seen in the simulator on 26 December 2026: the light and dark look, medium and small; the small one also on the clear and tinted home screens.
   After a new build the lock screen may show the old picture for some seconds.
 - iOS drops the matrix of a font in a widget, so the quote is slanted with `transformEffect`. The check on the Mac does not show such things.
@@ -257,8 +257,11 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 - `android:label` is `orthodoxy_widget_365` (raw package name) and the launcher icon is the Flutter default — set a proper Greek app name and icons.
 
 ### 3. App Store blockers (`ios/`)
-- **Built with Xcode 27, the app closes as soon as it opens on iOS 27** (seen 26 December 2026): iOS stops an app that does not use the UIScene life cycle,
-  and Flutter 3.24.5 does not. Needs a scene delegate or a newer Flutter (then see the pin for the web above). The widget extension is not affected.
+- Done (26 December 2026, on branch `feat/ios-widget`): iOS 27 closes an app built with Xcode 27 that has no UIScene, and Flutter 3.24.5 has no scene
+  delegate. `SceneDelegate` in `ios/Runner/AppDelegate.swift` and `UIApplicationSceneManifest` in `Info.plist` are ours, so Flutter stays at the version
+  the web needs. **A newer Flutter (3.38 or later) brings its own `FlutterSceneDelegate`: then take ours out.** Plugins are registered in the scene, not in the app delegate.
+- A black screen in the simulator after installing over a build without the scene is that build's saved state: uninstall it first. No one else has such a build.
+- The least iOS is 15 (was 12), the lowest that Xcode 27 builds for.
 - The app icon is still Flutter's own logo, all sizes (seen 26 December 2026), and the name under it would be «Orthodoxy Widget 365»: both need the owner's choice.
 - No `PrivacyInfo.xcprivacy` privacy manifest — required, especially since shared_preferences/UserDefaults is a required-reason API.
 
@@ -267,4 +270,5 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 
 ### Smaller items
 - Copy gives no sign that it worked. For the owner to decide.
+- Share must say which button it comes from (`_buildShareButton`), or the sheet does not open on new iPhones and on any iPad. Seen working on the iPhone simulator; not tried on an iPad.
 - Not tried yet on a real phone or in Safari: typing a date and Enter, share.

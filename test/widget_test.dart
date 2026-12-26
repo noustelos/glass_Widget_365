@@ -195,6 +195,10 @@ void main() {
       return null;
     });
     messenger.setMockMethodCallHandler(share, (call) async {
+      // The iPhone and the iPad open the sheet only if told which button it comes from
+      final Map from = call.arguments as Map;
+      expect(from['originWidth'] ?? 0, greaterThan(0));
+      expect(Rect.fromLTWH(from['originX'], from['originY'], from['originWidth'], from['originHeight']), tester.getRect(find.widgetWithIcon(IconButton, Icons.share).hitTestable()));
       sent.add((call.arguments as Map)['text'] as String);
       return null;
     });
