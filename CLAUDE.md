@@ -238,6 +238,7 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 - `android:label` is `orthodoxy_widget_365` (raw package name) and the launcher icon is the Flutter default — set a proper Greek app name and icons.
 
 ### 3. App Store blockers (`ios/`)
+- The app icon is still Flutter's own logo, all sizes (seen 26 December 2026), and the name under it would be «Orthodoxy Widget 365»: both need the owner's choice.
 - No `PrivacyInfo.xcprivacy` privacy manifest — required, especially since shared_preferences/UserDefaults is a required-reason API.
 
 ### ~~4. Mobile background design~~ — DONE (July 2026)
