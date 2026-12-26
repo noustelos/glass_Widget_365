@@ -9,46 +9,100 @@ struct FittedText {
     var height: CGFloat { lineHeight * CGFloat(lines.count) }
 }
 
-/// The two layouts, worked out before drawing so that no text is ever cut:
+/// The three layouts, worked out before drawing so that no text is ever cut:
 /// the first size that fits is used, and `overflows` tells the check of any that do not.
 struct FeastLayout {
+    enum Kind: String { case medium, small, lock }
+
+    /// Sizes to try. `day` is the big number of the small widget; 0 puts the whole date on one line.
+    private struct Step {
+        var day: CGFloat = 0
+        let date: CGFloat, saint: CGFloat
+        var quote: CGFloat = 0
+    }
+
     static let fontName = "GFSDidot-Regular"
 
-    /// Sizes are for the 158 pt high widget of a 390 pt wide iPhone, and scale with it.
-    private static let mediumSteps: [(saint: CGFloat, quote: CGFloat)] = [
-        (22, 28), (22, 26), (22, 24), (22, 21), (22, 19), (20, 19), (20, 18), (19, 17), (18, 16), (17, 15),
-    ]
-    private static let smallSteps: [CGFloat] = [25, 23, 21, 19, 17, 15, 14, 13, 12]
+    /// Sizes are for the 158 pt high widget (72 pt on the lock screen) of a 390 pt wide iPhone, and scale with it.
+    private static func steps(_ kind: Kind) -> [Step] {
+        switch kind {
+        case .medium:
+            return [(22, 28), (22, 26), (22, 24), (22, 21), (22, 19), (20, 19), (20, 18), (19, 17), (18, 16), (17, 15)]
+                .map { Step(date: 14, saint: $0.0, quote: $0.1) }
+        case .small:
+            // Every pair of number and saint, best first: the saint counts more than the number.
+            let days: [CGFloat] = [64, 60, 56, 52, 48, 44, 40], saints: [CGFloat] = [25, 23, 21, 20, 19, 18, 17, 16, 15]
+            func pairs(_ saints: [CGFloat]) -> [Step] {
+                days.flatMap { day in saints.map { Step(day: day, date: day >= 56 ? 18 : day >= 48 ? 17 : 16, saint: $0) } }
+            }
+            return pairs(saints).sorted { $0.day + 2.5 * $0.saint > $1.day + 2.5 * $1.saint }
+                + pairs([14, 13]) + [17, 16, 15, 14, 13].map { Step(date: 17, saint: $0) }
+                case .lock:
+            return [(25, 23), (25, 21), (24, 19), (23, 18), (22, 17), (21, 16), (20, 15), (18, 14), (17, 13), (16, 12)]
+                .map { Step(date: $0.0, saint: $0.1) }
+        }
+    }
 
-    let isMedium: Bool
+    let kind: Kind
     let scale: CGFloat
     let padding: CGSize
+    /// The day's number when it stands alone, else empty.
+    let day: String
+    let daySize: CGFloat
+    /// The month, or the whole date when `day` is empty.
+    let date: String
     let dateSize: CGFloat
     let saint: FittedText
     let quote: FittedText?
     let overflows: Bool
 
-    init(feast: Feast, size: CGSize) {
-        isMedium = size.width > size.height * 1.5
-        scale = size.height / 158
-        padding = CGSize(width: (isMedium ? 18 : 14) * scale, height: (isMedium ? 16 : 15) * scale)
-        dateSize = 14 * scale
-        let width = size.width - 2 * padding.width
-        let gap = (isMedium ? 14 : 10) * scale
-        let room = size.height - 2 * padding.height - dateSize * 1.2 - (isMedium ? 5 * scale : 0) - gap
+    /// Didot's digits fill about seven tenths of their size, so the number needs no taller line.
+    var dayHeight: CGFloat { daySize * 0.78 }
 
-        var chosen: (saint: FittedText, quote: FittedText?)?
-        var fits = false
-        let steps = isMedium ? Self.mediumSteps : Self.smallSteps.map { (saint: $0, quote: 0) }
-        for step in steps where !fits {
-            let saint = Self.fit(feast.saint, size: step.saint * scale, leading: 1.14, width: width)
-            let quote = isMedium ? Self.fit(feast.quote, size: step.quote * scale, leading: 1.2, width: width) : nil
-            chosen = (saint.text, quote?.text)
-            fits = saint.fits && (quote?.fits ?? true) && saint.text.height + (quote?.text.height ?? 0) <= room
+    init(feast: Feast, size: CGSize) {
+        let kind: Kind = size.height < 100 ? .lock : size.width > size.height * 1.5 ? .medium : .small
+        self.kind = kind
+        let scale = size.height / (kind == .lock ? 72 : 158)
+        self.scale = scale
+        switch kind {
+        case .medium: padding = CGSize(width: 18 * scale, height: 16 * scale)
+        case .small: padding = CGSize(width: 14 * scale, height: 14 * scale)
+        case .lock: padding = .zero
         }
+        let width = size.width - 2 * padding.width
+        let height = size.height - 2 * padding.height
+        let gap = (kind == .medium ? 19 : kind == .small ? 7 : 1) * scale
+        let parts = feast.displayDate.split(separator: " ", maxSplits: 1).map(String.init)
+        let numbered = parts.count == 2 && Int(parts[0]) != nil
+
+        var chosen: (step: Step, saint: FittedText, quote: FittedText?)?
+        var fits = false
+        for step in Self.steps(kind) where !fits && (step.day == 0 || numbered) {
+            let saint = Self.fit(feast.saint, size: step.saint * scale, leading: kind == .lock ? 1.08 : 1.14, width: width)
+            let quote = kind == .medium ? Self.fit(feast.quote, size: step.quote * scale, leading: 1.2, width: width) : nil
+            let label = step.day > 0 ? parts[1] : feast.displayDate
+            let used = step.day * 0.78 * scale + step.date * 1.2 * scale + gap + saint.text.height + (quote?.text.height ?? 0)
+            chosen = (step, saint.text, quote?.text)
+            fits = saint.fits && (quote?.fits ?? true) && used <= height
+                && Self.dateWidth(label, size: step.date * scale) <= width
+        }
+        let step = chosen!.step
+        day = step.day > 0 ? parts[0] : ""
+        daySize = step.day * scale
+        date = step.day > 0 ? parts[1] : feast.displayDate
+        dateSize = step.date * scale
         saint = chosen!.saint
         quote = chosen!.quote
         overflows = !fits
+    }
+
+    private static func dateWidth(_ text: String, size: CGFloat) -> CGFloat {
+        let base = CTFontCreateUIFontForLanguage(.system, size, nil)!
+        let traits = [kCTFontWeightTrait: 0.3] as CFDictionary
+        let descriptor = CTFontDescriptorCreateWithAttributes([kCTFontTraitsAttribute: traits] as CFDictionary)
+        let font = CTFontCreateCopyWithAttributes(base, size, nil, descriptor)
+        let line = NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
+        return CGFloat(CTLineGetTypographicBounds(CTLineCreateWithAttributedString(line), nil, nil, nil))
     }
 
     /// Breaks `text` into the fewest lines, then evens them out, so that no last line holds one word.
@@ -115,15 +169,29 @@ struct FeastView: View {
         ],
         startPoint: UnitPoint(x: 0.46, y: 0), endPoint: UnitPoint(x: 0.54, y: 1))
 
+    static let gold = Color(red: 0xF3 / 255, green: 0xCE / 255, blue: 0x72 / 255)
+
     var body: some View {
         GeometryReader { proxy in
             let layout = FeastLayout(feast: feast, size: proxy.size)
             VStack(alignment: .leading, spacing: 0) {
-                Text(feast.displayDate)
-                    .font(.system(size: layout.dateSize, weight: .semibold))
-                    .foregroundColor(Color(red: 0xF3 / 255, green: 0xCE / 255, blue: 0x72 / 255))
-                    .lineLimit(1)
-                if layout.isMedium {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !layout.day.isEmpty {
+                        Text(layout.day)
+                            .font(Font(CTFontCreateWithName(FeastLayout.fontName as CFString, layout.daySize, nil)))
+                            .fixedSize()
+                            .frame(height: layout.dayHeight)
+                    }
+                    Text(layout.date)
+                        .font(.system(size: layout.dateSize, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(height: layout.dateSize * 1.2)
+                }
+                .foregroundColor(layout.kind == .lock ? .white : Self.gold)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(feast.displayDate)
+                if layout.kind == .medium {
                     text(layout.saint, slanted: false, color: .white, spoken: feast.saint)
                         .padding(.top, 5 * layout.scale)
                     Spacer(minLength: 0)
@@ -132,13 +200,14 @@ struct FeastView: View {
                              color: Color(red: 0xFB / 255, green: 0xE3 / 255, blue: 0xA6 / 255), spoken: feast.quote)
                     }
                 } else {
-                    Spacer(minLength: 0)
+                    if layout.kind == .small { Spacer(minLength: 0) }
                     text(layout.saint, slanted: false, color: .white, spoken: feast.saint)
+                        .padding(.top, layout.kind == .lock ? layout.scale : 0)
                 }
             }
             .padding(.horizontal, layout.padding.width)
             .padding(.vertical, layout.padding.height)
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: layout.kind == .lock ? .leading : .topLeading)
         }
     }
 

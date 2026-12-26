@@ -33,18 +33,21 @@ case "fit":
     let sizes: [(CGFloat, CGFloat)] = [
         (292, 141), (321, 148), (329, 155), (338, 158), (348, 159), (360, 169), (364, 170), (305.5, 141), (342, 160), (378.5, 178.5),
         (141, 141), (148, 148), (155, 155), (158, 158), (159, 159), (169, 169), (170, 170), (160, 160), (178.5, 178.5),
+        (153, 68), (157, 72), (160, 72), (170, 76), (172, 76), // lock screen
     ]
-    var seen = Set<String>(), failures = 0, smallest: [Bool: (CGFloat, String)] = [:]
+    var seen = Set<String>(), failures = 0, smallest: [String: (CGFloat, String)] = [:], numbered = 0
     let feasts = days(2026, 2045).compactMap(\.feast).filter { seen.insert($0.displayDate + $0.saint).inserted }
     for (w, h) in sizes {
         for f in feasts {
             let layout = FeastLayout(feast: f, size: CGSize(width: w, height: h))
             if layout.overflows { failures += 1; print("FAIL \(w)x\(h) \(f.displayDate) \(f.saint)") }
+            if w == 158, !layout.day.isEmpty { numbered += 1 }
             let size = (layout.quote?.size ?? layout.saint.size)
-            if size < smallest[layout.isMedium]?.0 ?? 99 { smallest[layout.isMedium] = (size, f.displayDate) }
+            if size < smallest[layout.kind.rawValue]?.0 ?? 99 { smallest[layout.kind.rawValue] = (size, f.displayDate) }
         }
     }
-    print("\(feasts.count) feasts x \(sizes.count) sizes, \(failures) do not fit; smallest text: medium \(smallest[true]!), small \(smallest[false]!)")
+    print("\(feasts.count) feasts x \(sizes.count) sizes, \(failures) do not fit; \(numbered) with the big number on the small widget")
+    for (kind, text) in smallest.sorted(by: { $0.key < $1.key }) { print("smallest text, \(kind): \(text)") }
     exit(failures == 0 ? 0 : 1)
 
 case "draw":
@@ -57,6 +60,7 @@ case "draw":
                     FeastView(feast: f).frame(width: w, height: 158).background(FeastView.background)
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                 }
+                FeastView(feast: f).frame(width: 160, height: 72).padding(16).background(Color(red: 0.3, green: 0.07, blue: 0.12))
             }
         }
     }.padding(20).background(Color(white: 0.93))

@@ -36,6 +36,15 @@ struct Provider: TimelineProvider {
 }
 
 struct OrthodoxyWidget: Widget {
+    /// The lock screen exists only on the phone; the check on a Mac compiles the rest.
+    private static var families: [WidgetFamily] {
+        #if os(iOS)
+        return [.systemMedium, .systemSmall, .accessoryRectangular]
+        #else
+        return [.systemMedium, .systemSmall]
+        #endif
+    }
+
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "OrthodoxyWidget", provider: Provider()) { entry in
             if #available(iOS 17.0, macOS 14.0, *) {
@@ -46,7 +55,7 @@ struct OrthodoxyWidget: Widget {
         }
         .configurationDisplayName("Ο άγιος της ημέρας")
         .description("Ο άγιος της ημέρας κι ένα απόσπασμα από την Αγία Γραφή ή τους Πατέρες.")
-        .supportedFamilies([.systemMedium, .systemSmall])
+        .supportedFamilies(Self.families)
         .contentMarginsDisabled()
     }
 }

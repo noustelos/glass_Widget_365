@@ -71,7 +71,7 @@ The bell is hidden on web, where notifications are never delivered. `flutter_loc
 
 ### iOS WidgetKit extension (`ios/OrthodoxyWidget/`)
 
-Native SwiftUI home-screen widget (`com.orthodoxy365.orthodoxyWidget365.OrthodoxyWidget`), medium and small, iOS 16.2+.
+Native SwiftUI home-screen widget (`com.orthodoxy365.orthodoxyWidget365.OrthodoxyWidget`), medium, small and lock screen (rectangular), iOS 16.2+.
 It does not need the app to be opened: `assets/data` and GFS Didot are bundled with it straight from `assets/`.
 - `ChurchCalendar.swift` is the Swift twin of `lib/church_calendar.dart`. **Change both together.**
 - `FeastView.swift` holds the design. `FeastLayout` picks the largest size at which the text fits, so nothing is ever cut.
@@ -90,16 +90,20 @@ until the owner brings it up.**
 
 All sizes are drawn here: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (the owner approved all of them on
 26 December 2026). Every feast title and quote was tested and fits in each size.
+- **Changed after that drawing (the owner, 26 December 2026): on small and lock screen the date must be large, not a small line above
+  the name.** Small (iPhone and Android): the day as a big Didot number, the month under it, then the saint. Lock screen: the date in
+  large letters, then the saint. The reel on the landing page and `FeastView.swift` show the new look; the drawings above do not yet.
 - iPhone (pt, on a 390x844 screen): small 158x158 date + saint; medium 338x158 + quote; large 338x354 + translation and
-  reference; lock screen 160x72 saint only (the phone already shows the date). Left out: the lock screen's circle (no room
+  reference; lock screen 160x72 date + saint (the phone's own
+  date line above the clock is small and cannot be changed by an app). Left out: the lock screen's circle (no room
   for a name) and its single line (about 4 titles in 10 would be cut).
 - Android (dp, estimate for a 5-column home screen; the user resizes them, and other phones differ): 2x1 130x102 and
   2x2 130x220 date + saint; 5x1 349x102 date + saint; 5x2 349x220 + quote; 5x3 349x338 + translation and reference. In-between
   sizes (3x1, 4x1, 3x2, 4x2, 4x3) fit too. At two columns wide, «Κωνσταντινουπόλεως» needs the break «Κωνσταντινου-πόλεως».
 - Medium should be the default size on both; the owner finds a widget that fills the screen unappealing.
 
-Code: iPhone medium and small are written on branch `feat/ios-widget`, **never built for iOS or seen on a phone**. When Xcode
-is there: `pod install`, build, look at both in the simulator and on a real iPhone. If the build reports a cycle, move
+Code: iPhone medium, small and lock screen are written on branch `feat/ios-widget`, **never built for iOS or seen on a phone**. When Xcode
+is there: `pod install`, build, look at all three in the simulator and on a real iPhone. If the build reports a cycle, move
 "Embed Foundation Extensions" above "Thin Binary" in the Runner target. The app group in
 `OrthodoxyWidgetExtension.entitlements` is no longer used. Android has no code yet. The phone on the landing page should
 one day show the same design.
