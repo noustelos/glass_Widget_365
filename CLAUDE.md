@@ -80,14 +80,7 @@ It does not need the app to be opened: `assets/data` and GFS Didot are bundled w
   and checks that every text fits at every widget size. Run it after any change to the data, the calendar or the widget.
   `run.sh out.png 2027-01-06 ...` also draws those days.
 
-## Pending work: the quotes (found 26 December 2026)
-
 Keep this file's pending lists up to date after every piece of work (the owner asked for it).
-The owner wants the Greek to be exact; clergy are part of the audience.
-- 246 of the 384 dated and movable entries have their ancient `quote` without breathings and polytonic accents.
-- Some "ancient" quotes are really modern Greek or paraphrase, e.g. 30 April (James: «Ἡ πίστη χωρίς ἔργα νεκρά ἐστι»)
-  and 26 March («Οἱ Ἄγγελοι εἶναι λειτουργικά πνεύματα»). Every quote needs checking against the Church's text.
-- `reference` has several styles («ΚΑΤΑ ΜΑΤΘΑΙΟΝ Ε' 8», «Ματθαίος 22:32», «Κατά Ματθαίον 6:33»). Pick one.
 
 ## Pending work: home-screen widgets (26 December 2026)
 
