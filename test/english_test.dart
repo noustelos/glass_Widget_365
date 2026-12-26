@@ -64,6 +64,23 @@ void main() {
     expect(sources.keys.toSet(), english.texts.keys.toSet());
   });
 
+  test('links open the English Wikipedia, and none belongs to a title we no longer have', () {
+    final titles = {
+      for (var year = 2024; year < 2031; year++) for (final e in loadCalendar().upcoming(DateTime(year))) e['saint'] as String,
+    };
+    for (final link in english.links.entries) {
+      expect(english.saints.keys, contains(link.key));
+      expect(Uri.parse(link.value as String).toString(), startsWith('https://en.wikipedia.org/wiki/'), reason: link.key);
+    }
+    expect(titles.difference(english.saints.keys.toSet()), isEmpty);
+    String link(DateTime d) => english.entry(loadCalendar().entryFor(d)!)['wiki_url'] as String;
+    expect(link(DateTime(2027, 12, 6)), endsWith('/Saint_Nicholas'));
+    // 2024: St George on Bright Monday
+    expect(link(DateTime(2024, 5, 6)), endsWith('/Saint_George'));
+    // Our Theodora (5 April) is not the one of 29 August, the only one with an English article
+    expect(link(DateTime(2027, 4, 5)), isEmpty);
+  });
+
   test('a name is found however it is spelled', () {
     const expected = {
       '12-06': ['nikos', 'Nikolaos', 'Nicholas', 'NICK', 'Nicolas', 'Νίκος', 'νικολαος'],

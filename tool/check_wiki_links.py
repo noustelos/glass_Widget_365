@@ -1,14 +1,16 @@
-"""Checks that every wiki_url of the calendar opens a real article of the Greek Wikipedia.
+"""Checks that every link of the calendar opens a real article: `wiki_url` of the Greek
+Wikipedia, or with `en` the `links` of assets/data/en.json, of the English one.
 
-Run from the project folder: python3 tool/check_wiki_links.py
+Run from the project folder: python3 tool/check_wiki_links.py [en]
 It asks slowly on purpose (about a minute): Wikipedia refuses fast requests.
 """
-import glob, json, time
+import glob, json, sys, time
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlencode
 from urllib.request import Request, urlopen
 
-PREFIX = 'https://el.wikipedia.org/wiki/'
+LANGUAGE = 'en' if sys.argv[1:] == ['en'] else 'el'
+PREFIX = 'https://%s.wikipedia.org/wiki/' % LANGUAGE
 
 
 def ask(titles):
@@ -16,7 +18,7 @@ def ask(titles):
                       'ppprop': 'disambiguation', 'format': 'json', 'formatversion': 2}).encode()
     for _ in range(8):
         try:
-            return json.load(urlopen(Request('https://el.wikipedia.org/w/api.php', data, {'User-Agent': 'link-check/1.0 (generic script)'}), timeout=30))['query']
+            return json.load(urlopen(Request('https://%s.wikipedia.org/w/api.php' % LANGUAGE, data, {'User-Agent': 'link-check/1.0 (generic script)'}), timeout=30))['query']
         except HTTPError as error:
             if error.code != 429:
                 raise
@@ -24,12 +26,13 @@ def ask(titles):
     raise SystemExit('Wikipedia is busy. Try again later.')
 
 
+english = json.load(open('assets/data/en.json', encoding='utf-8'))['links']
 days, empty = {}, 0
 for path in sorted(glob.glob('assets/data/*.json')):
-    if path.endswith(('extra_quotes.json', 'names.json')):
+    if path.endswith(('extra_quotes.json', 'names.json', 'en.json')):
         continue
     for entry in json.load(open(path, encoding='utf-8')):
-        url = entry.get('wiki_url') or ''
+        url = (english.get(entry['saint']) if LANGUAGE == 'en' else entry.get('wiki_url')) or ''
         if not url:
             empty += 1
             continue
