@@ -59,7 +59,7 @@ The UI lives in `lib/main.dart`. Pure-Dart files hold the logic: `lib/church_cal
   Copy and share work inside another page only if its iframe has `allow="clipboard-write; web-share"`.
 - **The calendar** (from 2024 to four years ahead; `_selectDate`, `_calendarTheme`, `lib/date_dialog.dart`: our own dialog, because in Flutter's one Enter goes to «Ακύρωση») — Greek, week from Monday (`flutter_localizations`), in the widget's wine red, gold and Didot. No dark
   sheet behind it on the web, where it would show as a square inside the phone.
-- **A day in the panel** (`_buildSelectionView`) — the row «Μετάφραση» (switch), copy, share stays in view; only the text above it scrolls (about one day in 17 at 300 px, none at 380). The switch needs its word: with only a globe beside it the owner did not remember what it did.
+- **A day in the panel** (`_buildSelectionView`) — the row «Μετάφραση» (switch), copy, share stays in view; only the text above it scrolls (about one day in 17 at 300 px, none at 380). Copy and share, here and on the card, send the text that is showing (ancient or translation) with its source: the owner's choice. The switch needs its word: with only a globe beside it the owner did not remember what it did.
 - **`AstroEngine`** — sunrise/sunset (NOAA's equations; within a minute of the US Naval Observatory's published times, see `test/sun_times_test.dart`) and moon phase. The visitor picks the place in the search panel; Athens is the default and the name is always shown. Times are always Greek time (`Europe/Athens` via `timezone`), never the visitor's zone.
 - **`lib/places.dart`** — the 93 towns and islands of Greece and Cyprus (coordinates from GeoNames, not from memory), Athens first and the rest alphabetical, with other words people may search for (town, island group, region). No location permission is asked, on purpose.
 - **`MobileBackground`** — dark gradient + radial orbs rendered behind the widget stack **only when `!kIsWeb`**, so the glass blur has something to act on in the standalone apps. On web nothing is rendered and the page stays transparent.
@@ -172,5 +172,5 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 - Implemented as `MobileBackground` in `lib/main.dart`: a dark gradient with soft gold/blue radial orbs, rendered behind the widget stack only when `!kIsWeb`. The web build stays fully transparent — keep any future mobile-only chrome behind the same `kIsWeb` guard. Visual check on an iOS simulator / Android emulator is still pending.
 
 ### Smaller items
-- Copy gives no sign that it worked, and copy and share always send the ancient text, even when the modern Greek is showing. For the owner to decide.
+- Copy gives no sign that it worked. For the owner to decide.
 - Not tried yet on a real phone or in Safari: typing a date and Enter, share.
