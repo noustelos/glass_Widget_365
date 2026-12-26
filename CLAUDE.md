@@ -72,7 +72,7 @@ The month files hold **fixed feasts only**; the year in `date` is ignored. `mova
 
 `names.json` says **who celebrates** (added 26 December 2026; the owner: the page asks «Ποιος γιορτάζει σήμερα;», so the answer must be
 names, with the feast smaller under them). `fixed` by month and day, `movable` by `pascha_offset`, by the moved days of St George and
-St Mark, or by `sunday_from` (Sunday of the Forefathers). Each has `names` (shown, everyday forms, commonest first), `also` (other forms
+St Mark, or by `sunday_from` (Sunday of the Forefathers). Each has `names` (shown, everyday forms, the main saint's first), `also` (other forms
 and rarer names, for search only) and `rank` (which names go first when a movable and a fixed name day meet).
 - A name is there only if at least two of three published name-day lists have it on that day: github.com/pasiopou/grecal (MIT, also the
   source of `rank`), alexstyl/Greek-namedays (Unlicense), stavros-melidoniotis/greek-namedays. `tool/namedays/shown.txt` is our own
@@ -80,7 +80,8 @@ and rarer names, for search only) and `rank` (which names go first when a movabl
 - 288 fixed days have names. The rest have none in the lists, and show the feast alone.
 - `ChurchCalendar` adds `names`, `also` and `feast_first` to each entry. `feast_first`: on Pascha, Great Week and the other great days of
   the Easter cycle the feast stays large and the names go under it.
-- The card shows two names, or three when short, and «κ.ά.» when there are more; a tap on them opens the panel with all of them.
+- The card shows up to four names and «και 5 ακόμη» when there are more; a tap on them opens the panel with all of them. The owner wants
+  no «κ.ά.» (nor "etc.") anywhere.
 
 `wiki_url` is what the «i» on the card opens. Checked on 26 December 2026: of 367 links, 158 opened no page, 7 a list of namesakes and
 6 another saint or thing. Each new one was chosen by reading the article (its feast day, or who the saint was), never by guessing the title.
