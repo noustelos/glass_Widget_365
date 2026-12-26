@@ -146,6 +146,16 @@ smallest text: everything fits, and the day changes by itself.
   `OrthodoxyWidgetExtension.entitlements` is no longer used. Android has no code yet. The phone on the landing page should
   one day show the same design.
 
+## Pending, must do: who are the «κ.ά.»? (the owner, 26 December 2026)
+
+The owner: the widget is useful because of the name days, and nobody should have to look elsewhere for the names behind «κ.ά.».
+- Now: 75 of the 288 fixed days with names end in «κ.ά.» (median 3 names in all, at most 17, on 1 September). In the app and on the web
+  a tap on the names opens the panel with all of `names`, but nothing on the card says so. The iPhone widget shows them nowhere, and
+  a tap on it only opens the app. The forms in `also` (Μάνος, Πάνος, Γιώτα, Μαίρη) are never shown, only found by search.
+- Proposed, not decided: (1) more names on the medium and small widget, all of them where they fit, the feast smaller; (2) a tap on the
+  iPhone widget opens that day with every name (`widgetURL`); (3) on the card «και 4 ακόμη» in place of «κ.ά.», so that it is seen to open;
+  (4) the everyday forms of `also` in the panel, under the names.
+
 ## English (approved by the owner and live, 26 December 2026)
 
 Opened with `?lang=en` in the address; without it the widget is Greek and does not even download the English data. The approved design is
