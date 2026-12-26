@@ -71,7 +71,33 @@ The bell is hidden on web, where notifications are never delivered. `flutter_loc
 
 ### iOS WidgetKit extension (`ios/OrthodoxyWidget/`)
 
-Native SwiftUI home-screen widget (`com.orthodoxy365.orthodoxyWidget365.OrthodoxyWidget`) that reads `saint`/`quote` from `UserDefaults(suiteName: "group.orthodoxy365")`. **The Flutter side does not currently write to that app group** (no plugin for it in `pubspec.yaml`), so the widget shows fallback text — wiring this up (e.g. via `home_widget` or a platform channel) is pending App Store work. The `OrthodoxyWidgetLiveActivity` file is unmodified Xcode template code.
+Native SwiftUI home-screen widget (`com.orthodoxy365.orthodoxyWidget365.OrthodoxyWidget`), medium and small, iOS 16.2+.
+It does not need the app to be opened: `assets/data` and GFS Didot are bundled with it straight from `assets/`.
+- `ChurchCalendar.swift` is the Swift twin of `lib/church_calendar.dart`. **Change both together.**
+- `FeastView.swift` holds the design. `FeastLayout` picks the largest size at which the text fits, so nothing is ever cut.
+- `OrthodoxyWidget.swift` holds the timeline: now, then each of the next seven midnights, on the phone's own clock.
+- `tool/ios_widget_check/run.sh` (a Mac, no Xcode needed) compiles it, compares it with the app for every day of 2026-2045
+  and checks that every text fits at every widget size. Run it after any change to the data, the calendar or the widget.
+  `run.sh out.png 2027-01-06 ...` also draws those days.
+
+## Pending work: the quotes (found 26 December 2026)
+
+Keep this file's pending lists up to date after every piece of work (the owner asked for it).
+The owner wants the Greek to be exact; clergy are part of the audience.
+- 246 of the 384 dated and movable entries have their ancient `quote` without breathings and polytonic accents.
+- Some "ancient" quotes are really modern Greek or paraphrase, e.g. 30 April (James: «Ἡ πίστη χωρίς ἔργα νεκρά ἐστι»)
+  and 26 March («Οἱ Ἄγγελοι εἶναι λειτουργικά πνεύματα»). Every quote needs checking against the Church's text.
+- `reference` has several styles («ΚΑΤΑ ΜΑΤΘΑΙΟΝ Ε' 8», «Ματθαίος 22:32», «Κατά Ματθαίον 6:33»). Pick one.
+
+## Pending work: home-screen widgets (26 December 2026)
+
+Owner approved the design: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (medium: date, saint, quote; small: date, saint;
+everything else one tap away in the app).
+- **iPhone: written, on branch `feat/ios-widget`, never built for iOS or seen on a phone.** Xcode and CocoaPods are not
+  installed on this Mac. Once they are: `pod install`, build, look at both sizes in the simulator and on a real iPhone.
+  If the build reports a cycle, move "Embed Foundation Extensions" above "Thin Binary" in the Runner target.
+- The app group in `OrthodoxyWidgetExtension.entitlements` is no longer used; remove it if signing complains.
+- Android: no home-screen widget yet. Then the phone on the landing page should show the same design.
 
 ## Pending work (store preparation backlog)
 
@@ -89,7 +115,6 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 
 ### 3. App Store blockers (`ios/`)
 - No `PrivacyInfo.xcprivacy` privacy manifest — required, especially since shared_preferences/UserDefaults is a required-reason API.
-- Wire the WidgetKit extension (see below) or remove it; `OrthodoxyWidgetLiveActivity.swift` is untouched Xcode template code ("Hello"/"Leading"/"Trailing") and must not ship as-is.
 
 ### ~~4. Mobile background design~~ — DONE (July 2026)
 - Implemented as `MobileBackground` in `lib/main.dart`: a dark gradient with soft gold/blue radial orbs, rendered behind the widget stack only when `!kIsWeb`. The web build stays fully transparent — keep any future mobile-only chrome behind the same `kIsWeb` guard. Visual check on an iOS simulator / Android emulator is still pending.

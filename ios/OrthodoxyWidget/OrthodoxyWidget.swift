@@ -1,67 +1,52 @@
-import WidgetKit
 import SwiftUI
+import WidgetKit
 
-struct Provider: TimelineProvider {
-    func placeholder(in context: Context) -> SimpleEntry {
-        SimpleEntry(date: Date(), saint: "Άγιος της Ημέρας", quote: "Φορτώνει...")
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> ()) {
-        let entry = SimpleEntry(date: Date(), saint: "Άγιος Τρύφων", quote: "Χαίρετε εν Κυρίω πάντοτε.")
-        completion(entry)
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> ()) {
-        let userDefaults = UserDefaults(suiteName: "group.orthodoxy365")
-        let saint = userDefaults?.string(forKey: "saint") ?? "Άγιος της Ημέρας"
-        let quote = userDefaults?.string(forKey: "quote") ?? "Δεν βρέθηκαν δεδομένα"
-        
-        let entry = SimpleEntry(date: Date(), saint: saint, quote: quote)
-        let timeline = Timeline(entries: [entry], policy: .atEnd)
-        completion(timeline)
-    }
-}
-
-struct SimpleEntry: TimelineEntry {
+struct FeastEntry: TimelineEntry {
     let date: Date
-    let saint: String
-    let quote: String
+    let feast: Feast
 }
 
-struct OrthodoxyWidgetEntryView : View {
-    var entry: Provider.Entry
+/// Works out each day from the JSON files bundled with the widget, so it is right
+/// even when the app has not been opened for months.
+struct Provider: TimelineProvider {
+    private static let church: ChurchCalendar? = Bundle.main.resourceURL.flatMap {
+        try? ChurchCalendar(folder: $0.appendingPathComponent("data"))
+    }
 
-    var body: some View {
-        ZStack {
-            Color.black
-            VStack(spacing: 8) {
-                Text(entry.saint)
-                    .font(.system(size: 14, weight: .bold, design: .serif))
-                    .foregroundColor(Color(red: 0.83, green: 0.69, blue: 0.22)) // Gold
-                    .multilineTextAlignment(.center)
-                
-                Divider().background(Color(red: 0.83, green: 0.69, blue: 0.22))
-                
-                Text(entry.quote)
-                    .font(.system(size: 12).italic())
-                    .foregroundColor(.white.opacity(0.8))
-                    .multilineTextAlignment(.center)
-            }
-            .padding()
+    private func entry(_ date: Date) -> FeastEntry {
+        FeastEntry(date: date, feast: Self.church?.feast(on: date)
+            ?? Feast(displayDate: "365orthodoxy", saint: "Ο άγιος της ημέρας", quote: ""))
+    }
+
+    func placeholder(in context: Context) -> FeastEntry { entry(Date()) }
+
+    func getSnapshot(in context: Context, completion: @escaping (FeastEntry) -> Void) {
+        completion(entry(Date()))
+    }
+
+    /// Now, then each of the next seven midnights.
+    func getTimeline(in context: Context, completion: @escaping (Timeline<FeastEntry>) -> Void) {
+        let now = Date()
+        let calendar = Calendar.current
+        let midnights = (1...7).compactMap {
+            calendar.date(byAdding: .day, value: $0, to: now).map(calendar.startOfDay)
         }
+        completion(Timeline(entries: ([now] + midnights).map(entry), policy: .atEnd))
     }
 }
 
-//@main
 struct OrthodoxyWidget: Widget {
-    let kind: String = "OrthodoxyWidget"
-
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: Provider()) { entry in
-            OrthodoxyWidgetEntryView(entry: entry)
+        StaticConfiguration(kind: "OrthodoxyWidget", provider: Provider()) { entry in
+            if #available(iOS 17.0, macOS 14.0, *) {
+                FeastView(feast: entry.feast).containerBackground(FeastView.background, for: .widget)
+            } else {
+                FeastView(feast: entry.feast).background(FeastView.background)
+            }
         }
-        .configurationDisplayName("365 Orthodoxy")
-        .description("Δείτε τον Άγιο της ημέρας στην οθόνη σας.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .configurationDisplayName("Ο άγιος της ημέρας")
+        .description("Ο άγιος της ημέρας κι ένα απόσπασμα από την Αγία Γραφή ή τους Πατέρες.")
+        .supportedFamilies([.systemMedium, .systemSmall])
+        .contentMarginsDisabled()
     }
 }

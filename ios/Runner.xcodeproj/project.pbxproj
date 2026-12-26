@@ -19,7 +19,10 @@
 		FC927E092F421F4A005D4429 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FC927E082F421F49005D4429 /* WidgetKit.framework */; };
 		FC927E0B2F421F4A005D4429 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FC927E0A2F421F4A005D4429 /* SwiftUI.framework */; };
 		FC927E0E2F421F4A005D4429 /* OrthodoxyWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC927E0D2F421F4A005D4429 /* OrthodoxyWidgetBundle.swift */; };
-		FC927E102F421F4A005D4429 /* OrthodoxyWidgetLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC927E0F2F421F4A005D4429 /* OrthodoxyWidgetLiveActivity.swift */; };
+		FC927E202F421F4A005D4429 /* ChurchCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC927E212F421F4A005D4429 /* ChurchCalendar.swift */; };
+		FC927E222F421F4A005D4429 /* FeastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC927E232F421F4A005D4429 /* FeastView.swift */; };
+		FC927E242F421F4A005D4429 /* data in Resources */ = {isa = PBXBuildFile; fileRef = FC927E252F421F4A005D4429 /* data */; };
+		FC927E262F421F4A005D4429 /* GFSDidot-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FC927E272F421F4A005D4429 /* GFSDidot-Regular.ttf */; };
 		FC927E122F421F4A005D4429 /* OrthodoxyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC927E112F421F4A005D4429 /* OrthodoxyWidget.swift */; };
 		FC927E142F421F4D005D4429 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FC927E132F421F4D005D4429 /* Assets.xcassets */; };
 		FC927E182F421F4D005D4429 /* OrthodoxyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FC927E062F421F49005D4429 /* OrthodoxyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -94,7 +97,10 @@
 		FC927E082F421F49005D4429 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		FC927E0A2F421F4A005D4429 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		FC927E0D2F421F4A005D4429 /* OrthodoxyWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrthodoxyWidgetBundle.swift; sourceTree = "<group>"; };
-		FC927E0F2F421F4A005D4429 /* OrthodoxyWidgetLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrthodoxyWidgetLiveActivity.swift; sourceTree = "<group>"; };
+		FC927E212F421F4A005D4429 /* ChurchCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChurchCalendar.swift; sourceTree = "<group>"; };
+		FC927E232F421F4A005D4429 /* FeastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeastView.swift; sourceTree = "<group>"; };
+		FC927E252F421F4A005D4429 /* data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = data; path = ../../assets/data; sourceTree = "<group>"; };
+		FC927E272F421F4A005D4429 /* GFSDidot-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "GFSDidot-Regular.ttf"; path = "../../assets/fonts/GFSDidot-Regular.ttf"; sourceTree = "<group>"; };
 		FC927E112F421F4A005D4429 /* OrthodoxyWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrthodoxyWidget.swift; sourceTree = "<group>"; };
 		FC927E132F421F4D005D4429 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FC927E152F421F4D005D4429 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -216,7 +222,10 @@
 			isa = PBXGroup;
 			children = (
 				FC927E0D2F421F4A005D4429 /* OrthodoxyWidgetBundle.swift */,
-				FC927E0F2F421F4A005D4429 /* OrthodoxyWidgetLiveActivity.swift */,
+				FC927E212F421F4A005D4429 /* ChurchCalendar.swift */,
+				FC927E232F421F4A005D4429 /* FeastView.swift */,
+				FC927E252F421F4A005D4429 /* data */,
+				FC927E272F421F4A005D4429 /* GFSDidot-Regular.ttf */,
 				FC927E112F421F4A005D4429 /* OrthodoxyWidget.swift */,
 				FC927E132F421F4D005D4429 /* Assets.xcassets */,
 				FC927E152F421F4D005D4429 /* Info.plist */,
@@ -355,6 +364,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				FC927E142F421F4D005D4429 /* Assets.xcassets in Resources */,
+				FC927E242F421F4A005D4429 /* data in Resources */,
+				FC927E262F421F4A005D4429 /* GFSDidot-Regular.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -478,7 +489,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				FC927E0E2F421F4A005D4429 /* OrthodoxyWidgetBundle.swift in Sources */,
-				FC927E102F421F4A005D4429 /* OrthodoxyWidgetLiveActivity.swift in Sources */,
+				FC927E202F421F4A005D4429 /* ChurchCalendar.swift in Sources */,
+				FC927E222F421F4A005D4429 /* FeastView.swift in Sources */,
 				FC927E122F421F4A005D4429 /* OrthodoxyWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
