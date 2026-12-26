@@ -3,7 +3,10 @@ import Foundation
 /// What the widget shows for one day.
 struct Feast: Equatable {
     let displayDate: String
-    let saint: String
+    /// The large text: who celebrates or, on days without a name day and the great days of the Easter cycle, the feast.
+    let title: String
+    /// The small text under it: the other of the two, or empty.
+    var subtitle = ""
     let quote: String
 }
 
@@ -21,6 +24,18 @@ struct ChurchCalendar {
         var transfer_offset: Int?
         var transferred_saint: String?
     }
+
+    /// `names.json`: who has a name day, on a fixed or a movable day.
+    private struct Names: Decodable {
+        var names: [String]
+        var rank: Int
+        var pascha_offset: Int?
+        var fixed_date: String?
+        var transfer_from: String?
+        var transfer_offset: Int?
+        var sunday_from: String?
+    }
+    private struct NamesFile: Decodable { var fixed: [String: Names], movable: [Names] }
 
     private static let months = [
         "january", "february", "march", "april", "may", "june",
@@ -40,13 +55,16 @@ struct ChurchCalendar {
 
     private var fixed: [String: Entry] = [:]
     private let movable: [Entry]
+    private let names: NamesFile
 
     /// Reads the app's own `assets/data` folder.
     init(folder: URL) throws {
-        func read(_ name: String) throws -> [Entry] {
+        func decode<T: Decodable>(_ name: String) throws -> T {
             let data = try Data(contentsOf: folder.appendingPathComponent(name + ".json"))
-            return try JSONDecoder().decode([Entry].self, from: data)
+            return try JSONDecoder().decode(T.self, from: data)
         }
+        func read(_ name: String) throws -> [Entry] { try decode(name) }
+        names = try decode("names")
         for month in Self.months {
             for entry in try read(month) {
                 if let date = entry.date { fixed[String(date.dropFirst(5))] = entry }
@@ -72,7 +90,30 @@ struct ChurchCalendar {
         // 29 February has no entry of its own; St Cassian is kept with the 28th.
         let entry = best ?? fixed[monthDay] ?? (monthDay == "02-29" ? fixed["02-28"] : nil)
         guard let entry, let saint = entry.saint else { return nil }
-        return Feast(displayDate: "\(day) \(Self.monthsGenitive[month - 1])", saint: saint, quote: entry.quote)
+
+        // Who celebrates: the fixed and the movable name days of the date, the commoner first.
+        let moving = names.movable.filter {
+            Self.placeOf(offset: $0.pascha_offset, fixed: $0.fixed_date, from: $0.transfer_from,
+                         moved: $0.transfer_offset, sunday: $0.sunday_from, year: year) == today
+        }
+        var shown: [String] = []
+        let blocks = (names.fixed[monthDay].map { [$0] } ?? []) + moving
+        for block in blocks.enumerated().sorted(by: { ($1.element.rank, $0.offset) < ($0.element.rank, $1.offset) }) {
+            for name in block.element.names where !shown.contains(name) { shown.append(name) }
+        }
+        // Pascha, Great Week and the other great days of the Easter cycle keep the feast large.
+        let feastFirst = entry.pascha_offset != nil
+            && ((entry.priority ?? 0) >= 100 || moving.allSatisfy(\.names.isEmpty))
+        let line = Self.shortNames(shown)
+        let namesLead = !shown.isEmpty && !feastFirst
+        return Feast(displayDate: "\(day) \(Self.monthsGenitive[month - 1])",
+                     title: namesLead ? line : saint, subtitle: namesLead ? saint : line, quote: entry.quote)
+    }
+
+    /// Three names when they are short, otherwise two; «κ.ά.» when there are more.
+    private static func shortNames(_ names: [String]) -> String {
+        func first(_ n: Int) -> String { names.prefix(n).joined(separator: ", ") + (names.count > n ? " κ.ά." : "") }
+        return first(3).count <= 24 ? first(3) : first(2)
     }
 
     /// The feast of the calendar day that `date` falls on in `timeZone`.
@@ -93,17 +134,29 @@ struct ChurchCalendar {
     }
 
     private static func place(_ entry: Entry, year: Int) -> (day: Date, saint: String?) {
+        let date = placeOf(offset: entry.pascha_offset, fixed: entry.fixed_date, from: entry.transfer_from,
+                           moved: entry.transfer_offset, sunday: nil, year: year)
+        let parts = utc.dateComponents([.month, .day], from: date)
+        let stays = entry.fixed_date == nil || entry.fixed_date == String(format: "%02d-%02d", parts.month!, parts.day!)
+        return (date, stays ? entry.saint : entry.transferred_saint)
+    }
+
+    /// The day a movable feast or name day falls on in `year`.
+    private static func placeOf(
+        offset days: Int?, fixed: String?, from: String?, moved: Int?, sunday: String?, year: Int
+    ) -> Date {
         let pascha = pascha(year)
         func offset(_ days: Int) -> Date { utc.date(byAdding: .day, value: days, to: pascha)! }
         func on(_ monthDay: String) -> Date {
             let parts = monthDay.split(separator: "-").compactMap { Int($0) }
             return day(year, parts[0], parts[1])
         }
-        guard let fixedDate = entry.fixed_date, let from = entry.transfer_from else {
-            return (offset(entry.pascha_offset ?? 0), entry.saint)
+        if let sunday {
+            let first = on(sunday)
+            return utc.date(byAdding: .day, value: (8 - utc.component(.weekday, from: first)) % 7, to: first)!
         }
-        if pascha < on(from) { return (on(fixedDate), entry.saint) }
-        return (offset(entry.transfer_offset ?? 0), entry.transferred_saint)
+        guard let fixed, let from else { return offset(days ?? 0) }
+        return pascha < on(from) ? on(fixed) : offset(moved ?? 0)
     }
 
     private static func day(_ year: Int, _ month: Int, _ day: Int) -> Date {

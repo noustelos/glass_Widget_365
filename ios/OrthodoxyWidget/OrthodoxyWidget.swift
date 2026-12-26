@@ -15,7 +15,7 @@ struct Provider: TimelineProvider {
 
     private func entry(_ date: Date) -> FeastEntry {
         FeastEntry(date: date, feast: Self.church?.feast(on: date)
-            ?? Feast(displayDate: "365orthodoxy", saint: "Ο άγιος της ημέρας", quote: ""))
+            ?? Feast(displayDate: "365orthodoxy", title: "Ποιος γιορτάζει σήμερα;", quote: ""))
     }
 
     func placeholder(in context: Context) -> FeastEntry { entry(Date()) }
@@ -53,8 +53,8 @@ struct OrthodoxyWidget: Widget {
                 FeastView(feast: entry.feast).background(FeastView.background)
             }
         }
-        .configurationDisplayName("Ο άγιος της ημέρας")
-        .description("Ο άγιος της ημέρας κι ένα απόσπασμα από την Αγία Γραφή ή τους Πατέρες.")
+        .configurationDisplayName("Ποιος γιορτάζει σήμερα")
+        .description("Τα ονόματα και ο άγιος της ημέρας, κι ένα απόσπασμα από την Αγία Γραφή ή τους Πατέρες.")
         .supportedFamilies(Self.families)
         .contentMarginsDisabled()
     }

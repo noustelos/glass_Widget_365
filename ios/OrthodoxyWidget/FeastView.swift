@@ -52,7 +52,9 @@ struct FeastLayout {
     /// The month, or the whole date when `day` is empty.
     let date: String
     let dateSize: CGFloat
-    let saint: FittedText
+    let title: FittedText
+    /// Never on the lock screen, where the date and the names fill the room.
+    let subtitle: FittedText?
     let quote: FittedText?
     let overflows: Bool
 
@@ -75,15 +77,17 @@ struct FeastLayout {
         let parts = feast.displayDate.split(separator: " ", maxSplits: 1).map(String.init)
         let numbered = parts.count == 2 && Int(parts[0]) != nil
 
-        var chosen: (step: Step, saint: FittedText, quote: FittedText?)?
+        var chosen: (step: Step, title: FittedText, subtitle: FittedText?, quote: FittedText?)?
         var fits = false
         for step in Self.steps(kind) where !fits && (step.day == 0 || numbered) {
-            let saint = Self.fit(feast.saint, size: step.saint * scale, leading: kind == .lock ? 1.08 : 1.14, width: width)
+            let title = Self.fit(feast.title, size: step.saint * scale, leading: kind == .lock ? 1.08 : 1.14, width: width)
+            let under = kind == .lock || feast.subtitle.isEmpty ? nil
+                : Self.fit(feast.subtitle, size: max(11, step.saint * 0.58) * scale, leading: 1.2, width: width)
             let quote = kind == .medium ? Self.fit(feast.quote, size: step.quote * scale, leading: 1.2, width: width) : nil
             let label = step.day > 0 ? parts[1] : feast.displayDate
-            let used = step.day * 0.78 * scale + step.date * 1.2 * scale + gap + saint.text.height + (quote?.text.height ?? 0)
-            chosen = (step, saint.text, quote?.text)
-            fits = saint.fits && (quote?.fits ?? true) && used <= height
+            let used = step.day * 0.78 * scale + step.date * 1.2 * scale + gap + title.text.height + (under?.text.height ?? 0) + (quote?.text.height ?? 0)
+            chosen = (step, title.text, under?.text, quote?.text)
+            fits = title.fits && (under?.fits ?? true) && (quote?.fits ?? true) && used <= height
                 && Self.dateWidth(label, size: step.date * scale) <= width
         }
         let step = chosen!.step
@@ -91,7 +95,8 @@ struct FeastLayout {
         daySize = step.day * scale
         date = step.day > 0 ? parts[1] : feast.displayDate
         dateSize = step.date * scale
-        saint = chosen!.saint
+        title = chosen!.title
+        subtitle = chosen!.subtitle
         quote = chosen!.quote
         overflows = !fits
     }
@@ -192,8 +197,9 @@ struct FeastView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(feast.displayDate)
                 if layout.kind == .medium {
-                    text(layout.saint, slanted: false, color: .white, spoken: feast.saint)
+                    text(layout.title, slanted: false, color: .white, spoken: feast.title)
                         .padding(.top, 5 * layout.scale)
+                    subtitle(layout)
                     Spacer(minLength: 0)
                     if let quote = layout.quote {
                         text(quote, slanted: true,
@@ -201,13 +207,20 @@ struct FeastView: View {
                     }
                 } else {
                     if layout.kind == .small { Spacer(minLength: 0) }
-                    text(layout.saint, slanted: false, color: .white, spoken: feast.saint)
+                    text(layout.title, slanted: false, color: .white, spoken: feast.title)
                         .padding(.top, layout.kind == .lock ? layout.scale : 0)
+                    subtitle(layout)
                 }
             }
             .padding(.horizontal, layout.padding.width)
             .padding(.vertical, layout.padding.height)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: layout.kind == .lock ? .leading : .topLeading)
+        }
+    }
+
+    @ViewBuilder private func subtitle(_ layout: FeastLayout) -> some View {
+        if let subtitle = layout.subtitle {
+            text(subtitle, slanted: false, color: .white.opacity(0.78), spoken: feast.subtitle)
         }
     }
 

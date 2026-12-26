@@ -87,6 +87,8 @@ The bell is hidden on web, where notifications are never delivered. `flutter_loc
 Native SwiftUI home-screen widget (`com.orthodoxy365.orthodoxyWidget365.OrthodoxyWidget`), medium, small and lock screen (rectangular), iOS 16.2+.
 It does not need the app to be opened: `assets/data` and GFS Didot are bundled with it straight from `assets/`.
 - `ChurchCalendar.swift` is the Swift twin of `lib/church_calendar.dart`. **Change both together.**
+- Large text: who celebrates; small text under it: the feast (the other way round on the great days of the Easter cycle). The lock
+  screen has only the large one. `Feast.title` and `subtitle` match `feastTitle` in `lib/church_calendar.dart`.
 - `FeastView.swift` holds the design. `FeastLayout` picks the largest size at which the text fits, so nothing is ever cut.
 - `OrthodoxyWidget.swift` holds the timeline: now, then each of the next seven midnights, on the phone's own clock.
 - `tool/ios_widget_check/run.sh` (a Mac, no Xcode needed) compiles it, compares it with the app for every day of 2026-2045

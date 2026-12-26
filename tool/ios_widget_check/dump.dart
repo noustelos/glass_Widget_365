@@ -11,10 +11,11 @@ void main(List<String> args) {
   final calendar = ChurchCalendar(
     fixed: [for (final m in monthAssets) ...read(m)],
     movable: read('movable'),
+    names: jsonDecode(File('assets/data/names.json').readAsStringSync()) as Map<String, dynamic>,
   );
   final last = int.parse(args[1]);
   for (var d = DateTime.utc(int.parse(args[0])); d.year <= last; d = d.add(const Duration(days: 1))) {
     final e = calendar.entryFor(DateTime(d.year, d.month, d.day));
-    print('${dateKey(d)}|${e?['display_date']}|${e?['saint']}|${e?['quote']}');
+    print('${dateKey(d)}|${e?['display_date']}|${e == null ? null : feastTitle(e)}|${namesLead(e) ? e!['saint'] : shortNames(e)}|${e?['quote']}');
   }
 }
