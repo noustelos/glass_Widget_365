@@ -117,9 +117,8 @@ Keep this file's pending lists up to date after every piece of work (the owner a
 
 ## Pending work: home-screen widgets (26 December 2026)
 
-**Design only for now. The owner decided not to install Xcode or the Android SDK (about 20 GB each; the M2 has little
-free disk space) and not to submit to the App Store or Google Play yet. Do not install either, or ask for it again,
-until the owner brings it up.**
+**Xcode 27.3 with the iOS 27.3 simulator is installed (26 December 2026, the owner's decision). Still on hold: the Android SDK
+(do not install it) and submitting to the App Store or Google Play, until the owner brings them up.**
 
 All sizes are drawn here: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (the owner approved all of them on
 26 December 2026). Every feast title and quote was tested and fits in each size.
@@ -135,11 +134,17 @@ All sizes are drawn here: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (the
   sizes (3x1, 4x1, 3x2, 4x2, 4x3) fit too. At two columns wide, «Κωνσταντινουπόλεως» needs the break «Κωνσταντινου-πόλεως».
 - Medium should be the default size on both; the owner finds a widget that fills the screen unappealing.
 
-Code: iPhone medium, small and lock screen are written on branch `feat/ios-widget`, **never built for iOS or seen on a phone**. When Xcode
-is there: `pod install`, build, look at all three in the simulator and on a real iPhone. If the build reports a cycle, move
-"Embed Foundation Extensions" above "Thin Binary" in the Runner target. The app group in
-`OrthodoxyWidgetExtension.entitlements` is no longer used. Android has no code yet. The phone on the landing page should
-one day show the same design.
+Code: iPhone medium, small and lock screen are written on branch `feat/ios-widget`. On 26 December 2026 they were built with Xcode 27.3
+and seen in the simulator (iPhone 17, iOS 27.3), all three sizes, also on Pascha, Great Friday, 29 February and the days with the
+smallest text: everything fits, and the day changes by itself.
+- The extension was built alone, in a copy, inside a small host app. **Not tried yet: the whole Flutter app with Xcode 27** (Flutter
+  3.24.5 may not support it; CocoaPods is not installed), a real iPhone, other phone sizes, the tinted and clear home screens.
+- iOS drops the matrix of a font in a widget, so the quote is slanted with `transformEffect`. The check on the Mac does not show such things.
+- iOS 27 lays a light gloss over every widget's background (about 12% white at the top, 4% at the bottom); our colours are not changed.
+- `simctl install` alone may not offer the widget: open the app once after installing.
+- If the build reports a cycle, move "Embed Foundation Extensions" above "Thin Binary" in the Runner target. The app group in
+  `OrthodoxyWidgetExtension.entitlements` is no longer used. Android has no code yet. The phone on the landing page should
+  one day show the same design.
 
 ## English (approved by the owner and live, 26 December 2026)
 

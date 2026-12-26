@@ -225,12 +225,15 @@ struct FeastView: View {
     }
 
     private func text(_ fitted: FittedText, slanted: Bool, color: Color, spoken: String) -> some View {
-        // GFS Didot has no italic, so the quote is the upright letter slanted by 12 degrees.
-        var slant = CGAffineTransform(a: 1, b: 0, c: slanted ? 0.21 : 0, d: 1, tx: 0, ty: 0)
-        let font = CTFontCreateWithName(FeastLayout.fontName as CFString, fitted.size, &slant)
+        // GFS Didot has no italic, so the quote is the upright letter slanted by 12 degrees around its baseline.
+        // The view is slanted, not the font: iOS drops the matrix of a font when it stores a widget.
+        let font = CTFontCreateWithName(FeastLayout.fontName as CFString, fitted.size, nil)
+        let slope: CGFloat = slanted ? 0.21 : 0
+        let baseline = (fitted.lineHeight + CTFontGetAscent(font) - CTFontGetDescent(font)) / 2
+        let slant = CGAffineTransform(a: 1, b: 0, c: -slope, d: 1, tx: slope * baseline, ty: 0)
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(fitted.lines.enumerated()), id: \.offset) { _, line in
-                Text(line).fixedSize().frame(height: fitted.lineHeight)
+                Text(line).fixedSize().frame(height: fitted.lineHeight).transformEffect(slant)
             }
         }
         .font(Font(font))
