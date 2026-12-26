@@ -73,6 +73,18 @@ The bell is hidden on web, where notifications are never delivered. `flutter_loc
 
 Native SwiftUI home-screen widget (`com.orthodoxy365.orthodoxyWidget365.OrthodoxyWidget`) that reads `saint`/`quote` from `UserDefaults(suiteName: "group.orthodoxy365")`. **The Flutter side does not currently write to that app group** (no plugin for it in `pubspec.yaml`), so the widget shows fallback text — wiring this up (e.g. via `home_widget` or a platform channel) is pending App Store work. The `OrthodoxyWidgetLiveActivity` file is unmodified Xcode template code.
 
+## The quotes (checked 26 December 2026)
+
+Branch `fix/quotes`, **waiting for the owner's approval; not live**. The owner wants the Greek to be exact; clergy are part of the audience.
+- All 384 dated and movable entries were compared with the Church's text (saint.gr Bible, the service books on glt.goarch.org,
+  the Ladder and St Maximus on el.wikisource). Every `quote` is now polytonic; modern Greek and paraphrases were replaced.
+- Rules for any new quote: copy it from a source, never from memory; polytonic, final full stop, `’` for elision; the
+  `translation` must say what the `quote` says; never name a saint as the author without a source.
+- `reference` has one style: «Κατά Ματθαίον 5:8», «Α΄ Προς Κορινθίους 13:8», «Ψαλμός 33:15» (Septuagint numbers),
+  «Απολυτίκιο Αγίου Νικολάου», «Άγιος Ιωάννης της Κλίμακος».
+- For the owner's philologist friend: 2/1, 4/2, 2/5, 12/5, 12/7, 14/7, 24/8, 21/10, 9/11, 2/12, 7/12, 29/12 (day/month).
+- Not checked yet: the 256 entries of `extra_quotes.json` (the random-quote button).
+
 ## Pending work (store preparation backlog)
 
 Agreed with the owner (July 2026) — do these when asked, roughly in this order:
