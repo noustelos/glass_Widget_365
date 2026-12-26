@@ -174,22 +174,50 @@ struct FeastLayout {
     }
 }
 
+/// The colours of the home screen: the site's dark look, or its light one when the phone is set to light.
+/// The lock screen has neither, because the phone colours it itself.
+struct FeastLook {
+    /// Red, green, blue. Plain numbers, so that the check can measure how well the words stand out.
+    typealias RGB = (UInt8, UInt8, UInt8)
+
+    let background: [(at: CGFloat, color: RGB)]
+    let date: RGB, words: RGB, quote: RGB
+    /// How strongly the smaller line under the names is drawn.
+    let faint: Double
+
+    static let dark = FeastLook(
+        background: [(0, (0x3A, 0x0C, 0x15)), (0.55, (0x5E, 0x15, 0x23)), (1, (0x8A, 0x31, 0x26))],
+        date: (0xF3, 0xCE, 0x72), words: (0xFF, 0xFF, 0xFF), quote: (0xFB, 0xE3, 0xA6), faint: 0.78)
+    static let light = FeastLook(
+        background: [(0, (0xFD, 0xF8, 0xEE)), (0.55, (0xF9, 0xE6, 0xCB)), (1, (0xF3, 0xCF, 0xA4))],
+        date: (0x8A, 0x4B, 0x08), words: (0x3A, 0x0C, 0x15), quote: (0x7D, 0x1D, 0x2D), faint: 0.84)
+
+    static func of(_ scheme: ColorScheme) -> FeastLook { scheme == .light ? .light : .dark }
+
+    static func color(_ c: RGB) -> Color {
+        Color(red: Double(c.0) / 255, green: Double(c.1) / 255, blue: Double(c.2) / 255)
+    }
+}
+
+struct FeastBackground: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(
+            stops: FeastLook.of(scheme).background.map { .init(color: FeastLook.color($0.color), location: $0.at) },
+            startPoint: UnitPoint(x: 0.46, y: 0), endPoint: UnitPoint(x: 0.54, y: 1))
+    }
+}
+
 struct FeastView: View {
     let feast: Feast
-
-    static let background = LinearGradient(
-        stops: [
-            .init(color: Color(red: 0x3A / 255, green: 0x0C / 255, blue: 0x15 / 255), location: 0),
-            .init(color: Color(red: 0x5E / 255, green: 0x15 / 255, blue: 0x23 / 255), location: 0.55),
-            .init(color: Color(red: 0x8A / 255, green: 0x31 / 255, blue: 0x26 / 255), location: 1),
-        ],
-        startPoint: UnitPoint(x: 0.46, y: 0), endPoint: UnitPoint(x: 0.54, y: 1))
-
-    static let gold = Color(red: 0xF3 / 255, green: 0xCE / 255, blue: 0x72 / 255)
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         GeometryReader { proxy in
             let layout = FeastLayout(feast: feast, size: proxy.size)
+            let look = FeastLook.of(scheme)
+            let words = layout.kind == .lock ? Color.white : FeastLook.color(look.words)
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     if !layout.day.isEmpty {
@@ -204,23 +232,23 @@ struct FeastView: View {
                         .fixedSize()
                         .frame(height: layout.dateSize * 1.2)
                 }
-                .foregroundColor(layout.kind == .lock ? .white : Self.gold)
+                .foregroundColor(layout.kind == .lock ? .white : FeastLook.color(look.date))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(feast.displayDate)
                 if layout.kind == .medium {
-                    text(layout.title, slanted: false, color: .white, spoken: feast.title)
+                    text(layout.title, slanted: false, color: words, spoken: feast.title)
                         .padding(.top, 5 * layout.scale)
-                    subtitle(layout)
+                    subtitle(layout, look)
                     Spacer(minLength: 0)
                     if let quote = layout.quote {
                         text(quote, slanted: true,
-                             color: Color(red: 0xFB / 255, green: 0xE3 / 255, blue: 0xA6 / 255), spoken: feast.quote)
+                             color: FeastLook.color(look.quote), spoken: feast.quote)
                     }
                 } else {
                     if layout.kind == .small { Spacer(minLength: 0) }
-                    text(layout.title, slanted: false, color: .white, spoken: feast.title)
+                    text(layout.title, slanted: false, color: words, spoken: feast.title)
                         .padding(.top, layout.kind == .lock ? layout.scale : 0)
-                    subtitle(layout)
+                    subtitle(layout, look)
                 }
             }
             .padding(.horizontal, layout.padding.width)
@@ -229,9 +257,9 @@ struct FeastView: View {
         }
     }
 
-    @ViewBuilder private func subtitle(_ layout: FeastLayout) -> some View {
+    @ViewBuilder private func subtitle(_ layout: FeastLayout, _ look: FeastLook) -> some View {
         if let subtitle = layout.subtitle {
-            text(subtitle, slanted: false, color: .white.opacity(0.78), spoken: feast.subtitle)
+            text(subtitle, slanted: false, color: FeastLook.color(look.words).opacity(look.faint), spoken: feast.subtitle)
         }
     }
 

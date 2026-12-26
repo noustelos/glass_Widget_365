@@ -48,9 +48,9 @@ struct OrthodoxyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "OrthodoxyWidget", provider: Provider()) { entry in
             if #available(iOS 17.0, macOS 14.0, *) {
-                FeastView(feast: entry.feast).containerBackground(FeastView.background, for: .widget)
+                FeastView(feast: entry.feast).containerBackground(for: .widget) { FeastBackground() }
             } else {
-                FeastView(feast: entry.feast).background(FeastView.background)
+                FeastView(feast: entry.feast).background(FeastBackground())
             }
         }
         .configurationDisplayName("Ποιος γιορτάζει σήμερα")

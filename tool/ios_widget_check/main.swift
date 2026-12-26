@@ -56,18 +56,43 @@ case "fit":
     for (kind, text) in smallest.sorted(by: { $0.key < $1.key }) { print("smallest text, \(kind): \(text)") }
     exit(failures == 0 ? 0 : 1)
 
+case "colors":
+    // Every word against every shade of its background, by the formula of the WCAG; 4.5 is what small text needs.
+    func light(_ c: [Double]) -> Double {
+        let l = c.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+    }
+    func parts(_ c: FeastLook.RGB) -> [Double] { [c.0, c.1, c.2].map { Double($0) / 255 } }
+    func mix(_ a: [Double], _ b: [Double], _ t: Double) -> [Double] { zip(a, b).map { $0 + ($1 - $0) * t } }
+    var weak = false
+    for (name, look) in [("dark", FeastLook.dark), ("light", FeastLook.light)] {
+        let shades = zip(look.background, look.background.dropFirst()).flatMap { a, b in
+            (0...20).map { mix(parts(a.color), parts(b.color), Double($0) / 20) }
+        }
+        for (word, color, strength) in [("date", look.date, 1), ("names", look.words, 1), ("feast", look.words, look.faint), ("quote", look.quote, 1)] {
+            let least = shades.map { shade -> Double in
+                let (a, b) = (light(mix(shade, parts(color), strength)), light(shade))
+                return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+            }.min()!
+            if least < 4.5 { weak = true }
+            print("\(least < 4.5 ? "FAIL " : "")\(name) look, \(word): contrast at least \(String(format: "%.1f", least))")
+        }
+    }
+    exit(weak ? 1 : 0)
+
 case "draw":
     CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: "assets/fonts/GFSDidot-Regular.ttf") as CFURL, .process, nil)
     let shown = args[3...].compactMap { key in days(Int(key.prefix(4))!, Int(key.prefix(4))!).first { $0.key == key }?.feast }
     let sheet = VStack(spacing: 14) {
-        ForEach(Array(shown.enumerated()), id: \.offset) { _, f in
+        ForEach(Array(shown.flatMap { [($0, ColorScheme.light), ($0, .dark)] }.enumerated()), id: \.offset) { _, day in
+            let f = day.0
             HStack(spacing: 14) {
                 ForEach([338, 158] as [CGFloat], id: \.self) { w in
-                    FeastView(feast: f).frame(width: w, height: 158).background(FeastView.background)
+                    FeastView(feast: f).frame(width: w, height: 158).background(FeastBackground())
                         .clipShape(RoundedRectangle(cornerRadius: 24))
                 }
                 FeastView(feast: f).frame(width: 160, height: 72).padding(16).background(Color(red: 0.3, green: 0.07, blue: 0.12))
-            }
+            }.environment(\.colorScheme, day.1)
         }
     }.padding(20).background(Color(white: 0.93))
     try MainActor.assumeIsolated {

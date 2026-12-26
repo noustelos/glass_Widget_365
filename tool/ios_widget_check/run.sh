@@ -3,7 +3,8 @@
 #   1. all its Swift files compile (against the macOS SDK)
 #   2. it shows the same feast as the app on every day of 2026-2045
 #   3. every text fits, at every widget size
-#   4. optional: ./run.sh out.png 2027-01-06 ... draws those days
+#   4. every word stands out from its background, in the light and in the dark look
+#   5. optional: ./run.sh out.png 2027-01-06 ... draws those days, in both looks
 set -e
 cd "$(dirname "$0")/../.."
 W=ios/OrthodoxyWidget
@@ -22,4 +23,5 @@ diff "$B/app" "$B/widget"
 echo "$(wc -l < "$B/app" | tr -d ' ') days: the widget agrees with the app"
 wait $fitted || { cat "$B/fit"; exit 1; }
 cat "$B/fit"
+"$B/check" colors
 if [ -n "$1" ]; then "$B/check" draw "$@"; fi

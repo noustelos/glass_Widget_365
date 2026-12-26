@@ -68,8 +68,8 @@ The UI lives in `lib/main.dart`. Pure-Dart files hold the logic: `lib/church_cal
   Copy and share work inside another page only if its iframe has `allow="clipboard-write; web-share"`.
 - **`lib/look.dart`** — every colour of the widget, between the dark look and a light one for light backgrounds (approved by
   the owner and live, 26 December 2026). The page around it changes the look with `365orthodoxy:light` / `365orthodoxy:dark`, or starts light with `?look=light`;
-  the widget says `365orthodoxy:ready` when it listens. A new colour goes there, never into `main.dart`. The calendar is wine red in both looks. To do,
-  when the owner says so: the same light look for the iPhone widget, by the phone's light or dark appearance.
+  the widget says `365orthodoxy:ready` when it listens. A new colour goes there, never into `main.dart`. The calendar is wine red in both looks. The
+  iPhone widget has its own light look (`FeastLook`, below).
 - **The calendar** (from 2024 to four years ahead; `_selectDate`, `_calendarTheme`, `lib/date_dialog.dart`: our own dialog, because in Flutter's one Enter goes to «Ακύρωση») — Greek, week from Monday (`flutter_localizations`), in the widget's wine red, gold and Didot. No dark
   sheet behind it on the web, where it would show as a square inside the phone.
 - **A day in the panel** (`_buildSelectionView`) — the row «Μετάφραση» (switch), copy, share stays in view; only the text above it scrolls (about one day in 17 at 300 px, none at 380). Copy and share, here and on the card, send the text that is showing (ancient or translation) with its source: the owner's choice. The switch needs its word: with only a globe beside it the owner did not remember what it did.
@@ -122,9 +122,12 @@ It does not need the app to be opened: `assets/data` and GFS Didot are bundled w
 - Large text: who celebrates; small text under it: the feast (the other way round on the great days of the Easter cycle). The lock
   screen has only the large one. `Feast.title` and `subtitle` match `feastTitle` in `lib/church_calendar.dart`.
 - `FeastView.swift` holds the design. `FeastLayout` picks the largest size at which the text fits, so nothing is ever cut.
+- `FeastLook` (same file) holds the colours: dark, and light when the phone is set to light (26 December 2026, on branch `feat/ios-widget`;
+  the owner asked for it, their approval of the pictures is pending). It follows the phone's appearance, never the wallpaper, which a widget cannot see. The lock screen
+  is always white: the phone colours it itself. So do the clear and the tinted home screens.
 - `OrthodoxyWidget.swift` holds the timeline: now, then each of the next seven midnights, on the phone's own clock.
 - `tool/ios_widget_check/run.sh` (a Mac, no Xcode needed) compiles it, compares it with the app for every day of 2026-2045
-  and checks that every text fits at every widget size. Run it after any change to the data, the calendar or the widget.
+  checks that every text fits at every widget size and that every word stands out from its background in both looks. Run it after any change to the data, the calendar or the widget.
   `run.sh out.png 2027-01-06 ...` also draws those days.
 
 Keep this file's pending lists up to date after every piece of work (the owner asked for it).
@@ -152,7 +155,9 @@ Code: iPhone medium, small and lock screen are written on branch `feat/ios-widge
 and seen in the simulator (iPhone 17, iOS 27.3), all three sizes, also on Pascha, Great Friday, 29 February and the days with the
 smallest text: everything fits, and the day changes by itself.
 - The extension was built alone, in a copy, inside a small host app. **Not tried yet: the whole Flutter app with Xcode 27** (Flutter
-  3.24.5 may not support it; CocoaPods is not installed), a real iPhone, other phone sizes, the tinted and clear home screens.
+  3.24.5 may not support it; CocoaPods is not installed), a real iPhone, other phone sizes.
+- Seen in the simulator on 26 December 2026: the light and dark look, medium and small; the small one also on the clear and tinted home screens.
+  After a new build the lock screen may show the old picture for some seconds.
 - iOS drops the matrix of a font in a widget, so the quote is slanted with `transformEffect`. The check on the Mac does not show such things.
 - iOS 27 lays a light gloss over every widget's background (about 12% white at the top, 4% at the bottom); our colours are not changed.
 - `simctl install` alone may not offer the widget: open the app once after installing.
