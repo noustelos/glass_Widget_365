@@ -36,6 +36,15 @@ fvm flutter build appbundle --release        # Android (Play Store)
 fvm flutter build ipa --release              # iOS (App Store; CocoaPods under ios/)
 ```
 
+## Files that macOS moves to iCloud (seen 26 December 2026)
+
+The Desktop is kept in iCloud. When the disk is nearly full, macOS empties the local copy of files that were not used lately and keeps them only
+in iCloud. Nothing is lost: the file is still listed and comes back when it is opened. But a build or a test that reads thousands of them seems to hang.
+- Before a slow build, count them: `find . -type f -flags +dataless | wc -l`
+- Bring them back, many at once (needs the internet): `find . -type f -flags +dataless -print0 | xargs -0 -P 16 cat > /dev/null`
+- Do not reinstall or delete anything because of this. macOS had also emptied Playwright's browsers (`~/Library/Caches/ms-playwright`): run the
+  tests with the installed Chrome (`channel: 'chrome'`).
+
 ## Deployment
 
 Pushing to `main` triggers `.github/workflows/deploy.yml`: Flutter 3.24.5 → `flutter build web --web-renderer html --release` → Cloudflare Pages. So **deployment to production happens on every push to main**, and the workflow runs no tests: run them first.
