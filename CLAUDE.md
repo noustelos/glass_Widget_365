@@ -72,7 +72,7 @@ The month files hold **fixed feasts only**; the year in `date` is ignored. `mova
 
 `names.json` says **who celebrates** (added 26 December 2026; the owner: the page asks «Ποιος γιορτάζει σήμερα;», so the answer must be
 names, with the feast smaller under them). `fixed` by month and day, `movable` by `pascha_offset`, by the moved days of St George and
-St Mark, or by `sunday_from` (Sunday of the Forefathers). Each has `names` (shown, everyday forms, commonest first), `also` (other forms
+St Mark, or by `sunday_from` (Sunday of the Forefathers). Each has `names` (shown, everyday forms, the main saint's first), `also` (other forms
 and rarer names, for search only) and `rank` (which names go first when a movable and a fixed name day meet).
 - A name is there only if at least two of three published name-day lists have it on that day: github.com/pasiopou/grecal (MIT, also the
   source of `rank`), alexstyl/Greek-namedays (Unlicense), stavros-melidoniotis/greek-namedays. `tool/namedays/shown.txt` is our own
@@ -80,7 +80,8 @@ and rarer names, for search only) and `rank` (which names go first when a movabl
 - 288 fixed days have names. The rest have none in the lists, and show the feast alone.
 - `ChurchCalendar` adds `names`, `also` and `feast_first` to each entry. `feast_first`: on Pascha, Great Week and the other great days of
   the Easter cycle the feast stays large and the names go under it.
-- The card shows two names, or three when short, and «κ.ά.» when there are more; a tap on them opens the panel with all of them.
+- The card shows up to four names and «και 5 ακόμη» when there are more; a tap on them opens the panel with all of them. The owner wants
+  no «κ.ά.» (nor "etc.") anywhere.
 
 `wiki_url` is what the «i» on the card opens. Checked on 26 December 2026: of 367 links, 158 opened no page, 7 a list of namesakes and
 6 another saint or thing. Each new one was chosen by reading the article (its feast day, or who the saint was), never by guessing the title.
@@ -146,19 +147,26 @@ smallest text: everything fits, and the day changes by itself.
   `OrthodoxyWidgetExtension.entitlements` is no longer used. Android has no code yet. The phone on the landing page should
   one day show the same design.
 
-## Pending, must do: who are the «κ.ά.»? (the owner, 26 December 2026)
+## Names of the day: no «κ.ά.» (the owner, 26 December 2026)
 
 The owner: the widget is useful because of the name days, and nobody should have to look elsewhere for the names behind «κ.ά.».
-- Now: 75 of the 288 fixed days with names end in «κ.ά.» (median 3 names in all, at most 17, on 1 September). In the app and on the web
-  a tap on the names opens the panel with all of `names`, but nothing on the card says so. The iPhone widget shows them nowhere, and
-  a tap on it only opens the app. The forms in `also` (Μάνος, Πάνος, Γιώτα, Μαίρη) are never shown, only found by search.
 - **Decided by the owner (26 December 2026):** not every name has to be shown (not the 17 of 1 September). On every date the names go by
-  the saint: first those of the main saints of the day, then the secondary ones, the venerable (όσιοι), the confessors and so on. Today
-  the order is the commonest name first, and `names.json` does not say which saint a name belongs to: that has to be added for each
-  day from a published calendar, not from memory. Ask what to do where a very common name belongs to a secondary saint.
-- Proposed, not decided: (1) more names on the medium and small widget, as many as fit well, the feast smaller; (2) a tap on the
-  iPhone widget opens that day with every name (`widgetURL`); (3) on the card «και 4 ακόμη» in place of «κ.ά.», so that it is seen to open;
-  (4) the everyday forms of `also` in the panel, under the names.
+  the saint: first those of the main saints of the day, then the secondary ones, the venerable (όσιοι), the confessors and so on.
+- **Approved by the owner and live (26 December 2026); the iPhone part is on branch `feat/ios-widget`:**
+  - 37 days have a new order, main saint first (`names.json` and `tool/namedays/shown.txt`). The source is the saint of our own calendar and
+    the heading of the day in the Menaion (`https://glt.goarch.org/texts/Sep/Sep01.html`, one page per day). 13/12 stays Στράτος first: the
+    Menaion names St Eustratius and his companions before St Lucy.
+  - On about 86 days no shown name comes from the saint in our title, so nothing says which name goes first; there the
+    order is still the commonest name first, except where the Menaion's heading has one of the names.
+  - **«κ.ά.» is shown nowhere (the owner, 26 December 2026: «θέλω να μη φαίνεται καθόλου»), nor "etc." in English. Do not bring it back.**
+  - Up to four names are shown, in 40 letters (`shownNames`, `shownLength`), instead of two or three. On the card they take two lines
+    (`inTwoLines`); a card under 340 px with the line about tomorrow keeps one.
+  - Only the card, where a tap opens every name, says how many are left: a small gold underlined «και 5 ακόμη» (`Words.more`, `namesLeft`).
+    The line about tomorrow, the search results and the iPhone widget show names alone.
+  - The iPhone widget shows as many names as stay easy to read (`FeastLayout.init`), so the small one sometimes shows two.
+- Proposed, not decided: (1) a tap on the iPhone widget opens the panel with every name (`widgetURL`; now it opens the app, whose card says
+  «και 5 ακόμη»); (2) the everyday forms of `also` in the panel, under the names.
+- **Next:** the reel in both languages and the link pictures, which still show «κ.ά.» (the owner asked, 26 December 2026), and the reel's copies on noustelos.gr.
 
 ## English (approved by the owner and live, 26 December 2026)
 
