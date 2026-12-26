@@ -115,20 +115,6 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     });
   }
 
-  static List<String> _names(Map<String, dynamic>? item) => List<String>.from(item?['names'] ?? const []);
-
-  /// The names of the day as the card shows them: three when they are short enough
-  /// for one large line, otherwise two; «κ.ά.» when there are more.
-  static String _shortNames(Map<String, dynamic>? item) {
-    final names = _names(item);
-    String first(int n) => names.take(n).join(', ') + (names.length > n ? ' κ.ά.' : '');
-    return first(shownNames).length <= 24 ? first(shownNames) : first(2);
-  }
-
-  /// Who celebrates or, on days without a name day and the great days of the Easter cycle, the feast.
-  static bool _namesLead(Map<String, dynamic>? item) => _names(item).isNotEmpty && item?['feast_first'] != true;
-  static String _title(Map<String, dynamic> item) => _namesLead(item) ? _shortNames(item) : item['saint'];
-
   void _setPicking(bool open) => setState(() { isPickingPlace = open; placeResults = places; });
 
   void _choosePlace(Place chosen) {
@@ -190,7 +176,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       setState(() { _scheduledDates.remove(key); });
       messenger.showSnackBar(const SnackBar(content: Text("Η υπενθύμιση ακυρώθηκε.")));
     } else {
-      await notificationsPlugin.zonedSchedule(int.parse(key.replaceAll('-', '')), "Υπενθύμιση", "Αύριο: ${_title(item!)}", tz.TZDateTime.from(_reminderTime(feast), tz.local),
+      await notificationsPlugin.zonedSchedule(int.parse(key.replaceAll('-', '')), "Υπενθύμιση", "Αύριο: ${feastTitle(item!)}", tz.TZDateTime.from(_reminderTime(feast), tz.local),
         const NotificationDetails(android: AndroidNotificationDetails('saint_channel', 'Reminders', importance: Importance.max, priority: Priority.high), iOS: DarwinNotificationDetails()),
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime, androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle);
       await _prefs?.setBool(key, true);
@@ -356,7 +342,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(isUserReminder ? Icons.alarm_on : Icons.notification_important_rounded, color: isUserReminder ? Colors.redAccent : primaryGold, size: 14),
               const SizedBox(width: 6),
-              Flexible(child: Text("Αύριο: ${_title(tomorrowData!)}", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isUserReminder ? Colors.white70 : lightGold, fontSize: 11, fontWeight: FontWeight.bold))),
+              Flexible(child: Text("Αύριο: ${feastTitle(tomorrowData!)}", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isUserReminder ? Colors.white70 : lightGold, fontSize: 11, fontWeight: FontWeight.bold))),
             ]),
           ),
         Text(todayData?['display_date'] ?? "", style: TextStyle(color: primaryGold, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.4, shadows: laserEngravedShadows)),
@@ -364,7 +350,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
         // 5️⃣ OPTICAL TYPOGRAPHY SCALING (who celebrates); a tap opens the panel with every name
         GestureDetector(
           onTap: () => setState(() { selectedResult = todayData; isPickingPlace = false; isMicroDrawerOpen = false; isMacroDrawerOpen = true; }),
-          child: _buildTitle(todayData, w * 0.072, w * 0.042, _shortNames(todayData), shadows: laserEngravedShadows)),
+          child: _buildTitle(todayData, w * 0.072, w * 0.042, shortNames(todayData), shadows: laserEngravedShadows)),
         Divider(color: primaryGold.withOpacity(0.3), thickness: 0.5, indent: 60, endIndent: 60),
         // 5️⃣ OPTICAL TYPOGRAPHY SCALING (Quote) — shrinks only when the space left is too small
         Expanded(key: const ValueKey('quote'), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: w * 0.88, child: Text(showModernMain ? (todayData?['translation'] ?? "") : (todayData?['quote'] ?? ""), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: w * 0.05, fontStyle: FontStyle.italic, color: lightGold, height: 1.2, shadows: laserEngravedShadows)))))),
@@ -486,15 +472,15 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
             const Spacer(),
             _buildReminderButton(item, Colors.white38),
           ]),
-          _buildTitle(item, 16, 12, _shortNames(item), align: TextAlign.start),
+          _buildTitle(item, 16, 12, shortNames(item), align: TextAlign.start),
         ]), onTap: () => setState(() { selectedResult = Map.from(item); }));
       });
   }
 
-  /// Who celebrates in large letters with the feast under it, or the other way round (see [_namesLead]).
+  /// Who celebrates in large letters with the feast under it, or the other way round (see [namesLead]).
   Widget _buildTitle(Map<String, dynamic>? item, double large, double small, String names, {bool wrap = false, List<Shadow>? shadows, TextAlign align = TextAlign.center}) {
     final String saint = item?['saint'] ?? '';
-    final bool lead = _namesLead(item);
+    final bool lead = namesLead(item);
     final title = Text(lead ? names : saint, textAlign: align, style: TextStyle(fontSize: lead ? large : large * 0.8, color: Colors.white, fontWeight: FontWeight.bold, height: 1.15, shadows: shadows));
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align == TextAlign.center ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
       if (lead && !wrap) FittedBox(fit: BoxFit.scaleDown, child: title) else title,
@@ -505,7 +491,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   Widget _buildSelectionView() {
     return SingleChildScrollView(padding: const EdgeInsets.only(top: 10), child: Column(children: [
       SelectableText(selectedResult!['display_date'] ?? "", textAlign: TextAlign.center, style: TextStyle(color: primaryGold, fontSize: 11, fontWeight: FontWeight.bold)),
-      _buildTitle(selectedResult, 21, 14, _names(selectedResult).join(', '), wrap: true),
+      _buildTitle(selectedResult, 21, 14, namesOf(selectedResult).join(', '), wrap: true),
       Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5), child: Text(showModernSearch ? (selectedResult!['translation'] ?? "") : (selectedResult!['quote'] ?? ""), textAlign: TextAlign.center, style: TextStyle(color: lightGold, fontStyle: FontStyle.italic, fontSize: 18, height: 1.2))),
       if (selectedResult!['reference'] != null) Text(selectedResult!['reference'], style: const TextStyle(color: Colors.white38, fontSize: 11), textAlign: TextAlign.center),
       const SizedBox(height: 12),

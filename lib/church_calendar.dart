@@ -23,6 +23,27 @@ String dateKey(DateTime d) => '${d.year}-${_monthDay(d)}';
 String _monthDay(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+/// The most names of a day the card shows; the rest are in the panel.
+const int shownNames = 3;
+
+/// Who has a name day on the day of [entry], commonest first.
+List<String> namesOf(Map<String, dynamic>? entry) => List<String>.from(entry?['names'] as List? ?? const []);
+
+/// The names as the card shows them: three when they are short enough for one
+/// large line, otherwise two; «κ.ά.» when there are more.
+String shortNames(Map<String, dynamic>? entry) {
+  final names = namesOf(entry);
+  String first(int n) => names.take(n).join(', ') + (names.length > n ? ' κ.ά.' : '');
+  return first(shownNames).length <= 24 ? first(shownNames) : first(2);
+}
+
+/// Whether the names are the large text and the feast the small one.
+bool namesLead(Map<String, dynamic>? entry) => namesOf(entry).isNotEmpty && entry?['feast_first'] != true;
+
+/// The large text of a day: who celebrates or, on days without a name day and
+/// the great days of the Easter cycle, the feast.
+String feastTitle(Map<String, dynamic> entry) => namesLead(entry) ? shortNames(entry) : entry['saint'] as String;
+
 /// Combines the fixed feasts (one per day, stored year ignored) with the
 /// movable ones, which are placed relative to each year's Pascha.
 class ChurchCalendar {
