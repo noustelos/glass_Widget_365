@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -68,6 +69,34 @@ void main() {
     expect(tester.widget<AnimatedOpacity>(panel).opacity, 0);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     expect(find.text('Φώτης, Φωτεινή κ.ά.'), findsOneWidget);
+  });
+
+  testWidgets('the calendar is Greek and its week starts on Monday', (tester) async {
+    await pumpAt(tester, DateTime(2027, 1, 6, 10), width: 300);
+    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.calendar_month));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ιανουάριος'), findsOneWidget);
+    expect(find.text('Ακύρωση'), findsOneWidget);
+    // The longest month is not cut in the narrowest widget
+    for (var i = 0; i < 8; i++) {
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.renderObject<RenderParagraph>(find.text('Σεπτέμβριος 2027')).didExceedMaxLines, isFalse);
+    for (var i = 0; i < 8; i++) {
+      await tester.tap(find.byIcon(Icons.chevron_left));
+      await tester.pumpAndSettle();
+    }
+    // 4 January 2027 is a Monday: the first of its row
+    final monday = tester.getCenter(find.text('4')), sunday = tester.getCenter(find.text('10'));
+    expect(monday.dy, sunday.dy);
+    expect(monday.dx, lessThan(sunday.dx));
+    await tester.tap(find.text('17'));
+    await tester.tap(find.text('ΟΚ'));
+    await tester.pumpAndSettle();
+    expect(find.text('17 Ιανουαρίου'), findsOneWidget);
   });
 
   testWidgets('announces a major feast across a month and year boundary', (tester) async {
