@@ -123,7 +123,7 @@ It does not need the app to be opened: `assets/data` and GFS Didot are bundled w
   screen has only the large one. `Feast.title` and `subtitle` match `feastTitle` in `lib/church_calendar.dart`.
 - `FeastView.swift` holds the design. `FeastLayout` picks the largest size at which the text fits, so nothing is ever cut.
 - `FeastLook` (same file) holds the colours: dark, and light when the phone is set to light (26 December 2026, on branch `feat/ios-widget`;
-  the owner asked for it, their approval of the pictures is pending). It follows the phone's appearance, never the wallpaper, which a widget cannot see. The lock screen
+  approved by the owner). It follows the phone's appearance, never the wallpaper, which a widget cannot see. The lock screen
   is always white: the phone colours it itself. So do the clear and the tinted home screens.
 - `OrthodoxyWidget.swift` holds the timeline: now, then each of the next seven midnights, on the phone's own clock.
 - `tool/ios_widget_check/run.sh` (a Mac, no Xcode needed) compiles it, compares it with the app for every day of 2026-2045
