@@ -46,11 +46,12 @@ Quirk: ~105 files under `build/web/` are committed to git (the deploy predates C
 
 ### Dart app
 
-The UI lives in `lib/main.dart`. Two pure-Dart files hold the logic: `lib/church_calendar.dart` (Pascha, movable feasts, entry per date) and `lib/greek_search.dart` (search). `OrthodoxyApp` takes a `clock`, so tests can check any day. `main.dart` contents:
+The UI lives in `lib/main.dart`. Pure-Dart files hold the logic: `lib/church_calendar.dart` (Pascha, movable feasts, entry per date), `lib/greek_search.dart` (search) and `lib/places.dart` (places for the sun times). `OrthodoxyApp` takes a `clock`, so tests can check any day. `main.dart` contents:
 
 - **`OrthodoxyHomePage`** — the entire app state: today/tomorrow data, search, date picker, reminders, and a three-layer stacked UI (main card → "micro drawer" toolbar → full-screen "macro drawer" with search/calendar). All sizes are proportional to a clamped width `w` (300–380px) so the widget scales — keep new UI dimensions as multiples of `w`, not absolute pixels.
 - **`GlassWidget`** — the reusable glassmorphism container (BackdropFilter blur + gradient borders/shadows, all proportional to width). Every card uses it.
-- **`AstroEngine`** — pure-math sunrise/sunset and moon phase. Coordinates are hardcoded to Athens (37.98, 23.72). Times are always Athens time (`Europe/Athens` via `timezone`), never the visitor's zone; the panel adds a small «Αθήνα» label when the visitor's clock differs.
+- **`AstroEngine`** — sunrise/sunset (NOAA's equations; within a minute of the US Naval Observatory's published times, see `test/sun_times_test.dart`) and moon phase. The visitor picks the place in the search panel; Athens is the default and the name is always shown. Times are always Greek time (`Europe/Athens` via `timezone`), never the visitor's zone.
+- **`lib/places.dart`** — the 93 towns and islands of Greece and Cyprus (coordinates from GeoNames, not from memory), Athens first and the rest alphabetical, with other words people may search for (town, island group, region). No location permission is asked, on purpose.
 - **`MobileBackground`** — dark gradient + radial orbs rendered behind the widget stack **only when `!kIsWeb`**, so the glass blur has something to act on in the standalone apps. On web nothing is rendered and the page stays transparent.
 
 ### Data: static JSON assets
@@ -67,7 +68,7 @@ The month files hold **fixed feasts only**; the year in `date` is ignored. `mova
 
 ### Reminders
 
-The bell is hidden on web, where notifications are never delivered. `flutter_local_notifications` + `timezone` schedule a notification at 09:00 the day before a feast. Scheduled state is persisted in `SharedPreferences` where **the key set itself is the data model**: every prefs key is assumed to be a scheduled date string with the real year, e.g. `2027-10-26` (`_initPrefs` does `_prefs!.getKeys()`). Adding any unrelated SharedPreferences key will corrupt the scheduled-reminders set — extend this carefully (e.g. migrate to a prefixed key scheme) if you ever store anything else.
+The bell is hidden on web, where notifications are never delivered. `flutter_local_notifications` + `timezone` schedule a notification at 09:00 the day before a feast. Scheduled state is persisted in `SharedPreferences`: every key that looks like a date with the real year, e.g. `2027-10-26`, is a scheduled reminder (`_reminderKey` in `_initPrefs`). The only other key is `place`, the chosen place for the sun times.
 
 ### iOS WidgetKit extension (`ios/OrthodoxyWidget/`)
 
@@ -113,4 +114,4 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 - Implemented as `MobileBackground` in `lib/main.dart`: a dark gradient with soft gold/blue radial orbs, rendered behind the widget stack only when `!kIsWeb`. The web build stays fully transparent — keep any future mobile-only chrome behind the same `kIsWeb` guard. Visual check on an iOS simulator / Android emulator is still pending.
 
 ### Smaller items
-- The "every SharedPreferences key is a scheduled date" model breaks as soon as any other setting is persisted — migrate to prefixed keys.
+- `_calculateAstroData` and today's feast are worked out when the widget opens; a page left open past midnight keeps showing the day before.
