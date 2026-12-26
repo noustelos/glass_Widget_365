@@ -1,4 +1,4 @@
-import 'church_calendar.dart' show shownNames;
+import 'church_calendar.dart' show mainNames;
 import 'greek_search.dart' show titleHasName;
 
 const Map<String, String> _latinLetters = {
@@ -177,8 +177,8 @@ List<Map<String, dynamic>> searchLatin(List<Map<String, dynamic>> entries, Strin
   for (final entry in entries) {
     final greek = entry['greek'] as Map<String, dynamic>;
     final shown = List<String>.from(greek['names'] as List? ?? const []);
-    final first = best(shown.take(shownNames));
-    final rest = first > 0 ? 0 : best([...shown.skip(shownNames), ...(greek['also'] as String? ?? '').split(' ')]);
+    final first = best(shown.take(mainNames));
+    final rest = first > 0 ? 0 : best([...shown.skip(mainNames), ...(greek['also'] as String? ?? '').split(' ')]);
     var score = first > 0 ? 2000000 + first * 100000 : rest * 1000000 ~/ 2;
     // The day of the saint of that name comes before the days that only share it
     if (score > 0 && [...shown, ...(greek['also'] as String? ?? '').split(' ')].any((n) => same(n) > 0 && titleHasName(greek['saint'] as String, n))) score += 10000;

@@ -9,6 +9,12 @@ import 'package:orthodoxy_widget_365/host_page.dart';
 import 'package:orthodoxy_widget_365/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// The names of 6 January on a card wide enough for two lines of them.
+const _theophany = 'Φώτης, Φωτεινή,\nΘεοφάνης, Θεοφανία και\u00a06\u00a0ακόμη';
+
+/// On a narrow card that also has the line about tomorrow.
+const _narrow = 'Φώτης, Φωτεινή, Θεοφάνης και\u00a07\u00a0ακόμη';
+
 void main() {
   final notificationCalls = <MethodCall>[];
 
@@ -57,7 +63,7 @@ void main() {
     final panel = find.ancestor(of: find.byType(TextField), matching: find.byType(AnimatedOpacity)).first;
     expect(tester.widget<AnimatedOpacity>(panel).opacity, 0);
 
-    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.tap(find.text(_theophany));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Νίκος');
     await tester.tap(find.byIcon(Icons.calendar_month));
@@ -69,12 +75,12 @@ void main() {
     expect(find.byType(DateDialog), findsNothing);
     expect(tester.widget<AnimatedOpacity>(panel).opacity, 0);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
-    expect(find.text('Φώτης, Φωτεινή κ.ά.'), findsOneWidget);
+    expect(find.text(_theophany), findsOneWidget);
   });
 
   testWidgets('the calendar is Greek and its week starts on Monday', (tester) async {
     await pumpAt(tester, DateTime(2027, 1, 6, 10), width: 300);
-    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.tap(find.text(_narrow));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.calendar_month));
     await tester.pumpAndSettle();
@@ -139,13 +145,13 @@ void main() {
     now = DateTime(2027, 1, 6, 0, 0, 10);
     await tester.pump(const Duration(minutes: 1));
     expect(find.text('6 Ιανουαρίου'), findsOneWidget);
-    expect(find.text('Φώτης, Φωτεινή κ.ά.'), findsOneWidget);
+    expect(find.text(_theophany), findsOneWidget);
     expect(find.text('Τετάρτη, 6 Ιανουαρίου 2027'), findsOneWidget);
   });
 
   testWidgets('search says when nothing is found, and a tap on a date opens the day', (tester) async {
     await pumpAt(tester, DateTime(2027, 1, 6, 10));
-    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.tap(find.text(_theophany));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'ξξξ');
     await tester.pumpAndSettle();
@@ -159,7 +165,7 @@ void main() {
 
   testWidgets('the translation switch is always in view beside copy and share', (tester) async {
     await pumpAt(tester, DateTime(2027, 1, 6, 10), width: 300);
-    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.tap(find.text(_narrow));
     await tester.pumpAndSettle();
     final panel = find.ancestor(of: find.text('Μετάφραση'), matching: find.byType(GlassWidget)).first;
     final copy = find.descendant(of: panel, matching: find.byIcon(Icons.copy));
@@ -217,7 +223,7 @@ void main() {
     await copyAndShare(modern);
 
     // The panel has a switch of its own
-    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.tap(find.text(_theophany));
     await tester.pumpAndSettle();
     await copyAndShare(ancient);
     await tester.tap(find.text('Μετάφραση'));
@@ -236,7 +242,7 @@ void main() {
 
   testWidgets('announces a major feast across a month and year boundary', (tester) async {
     await pumpAt(tester, DateTime(2026, 12, 31, 10));
-    expect(find.text('Αύριο: Βασίλης, Βασιλική κ.ά.'), findsOneWidget);
+    expect(find.text('Αύριο: Βασίλης, Βασιλική'), findsOneWidget);
     await pumpAt(tester, DateTime(2027, 5, 1, 10));
     expect(find.text('Αύριο: Κυριακή του Πάσχα'), findsOneWidget);
     await pumpAt(tester, DateTime(2027, 1, 2, 10));
@@ -246,13 +252,13 @@ void main() {
   testWidgets('names lead and the feast is smaller, except on the great days of the Easter cycle', (tester) async {
     double size(String text) => tester.widget<Text>(find.text(text)).style!.fontSize!;
     await pumpAt(tester, DateTime(2027, 1, 6, 10));
-    expect(size('Φώτης, Φωτεινή κ.ά.'), greaterThan(size('Τα Άγια Θεοφάνεια') * 1.4));
+    expect(size(_theophany), greaterThan(size('Τα Άγια Θεοφάνεια') * 1.4));
     await pumpAt(tester, DateTime(2027, 5, 2, 10));
-    expect(size('Κυριακή του Πάσχα'), greaterThan(size('Τάσος, Αναστασία κ.ά.')));
+    expect(size('Κυριακή του Πάσχα'), greaterThan(tester.widget<Text>(find.textContaining('Τάσος, Αναστασία')).style!.fontSize!));
 
     // A tap opens the panel with every name of the day
     await pumpAt(tester, DateTime(2027, 1, 6, 10));
-    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.tap(find.text(_theophany));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ουρανία'), findsOneWidget);
   });

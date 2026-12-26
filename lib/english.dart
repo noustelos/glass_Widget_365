@@ -26,7 +26,6 @@ class English {
       if (greek['saint'] != null) 'saint': saints[greek['saint']] ?? '',
       if (date != null) 'display_date': '${date.day} ${_months[date.month - 1]}',
       if (greek['names'] != null) 'names': [for (final n in greek['names'] as List) toLatin(n as String)],
-      'more': 'etc.',
       'translation': texts[greek['quote']] ?? '',
       if (greek['reference'] != null) 'reference': references[greek['reference']] ?? '',
       'wiki_url': links[greek['saint']] ?? '',

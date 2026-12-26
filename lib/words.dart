@@ -11,6 +11,9 @@ class Words {
     required this.translation, required this.reminder, required this.reminderOff, required this.reminderOn, required this.site,
   });
 
+  /// How many more have their name day; a tap shows them. Never broken in two.
+  String more(int count) => isEnglish ? 'and\u00a0$count\u00a0more' : 'και\u00a0$count\u00a0ακόμη';
+
   bool get isEnglish => language == 'en';
 
   static Words of(Uri address) => address.queryParameters['lang'] == 'en' ? english : greek;

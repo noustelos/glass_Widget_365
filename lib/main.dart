@@ -430,6 +430,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     if (isLoading) return Center(child: CircularProgressIndicator(color: primaryGold));
     bool isMajorHoliday = tomorrowData != null && (tomorrowData!['priority'] ?? 0) >= 100;
     bool isUserReminder = tomorrowData != null && _scheduledDates.contains(tomorrowData!['date'].toString());
+    // On a narrow card the line about tomorrow leaves room for one line of names
+    final bool tight = (isMajorHoliday || isUserReminder) && w < 340;
 
     return GlassWidget(
       width: w, height: h, radius: radius, 
@@ -446,7 +448,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(isUserReminder ? Icons.alarm_on : Icons.notification_important_rounded, color: isUserReminder ? Colors.redAccent : primaryGold, size: 14),
               const SizedBox(width: 6),
-              Flexible(child: Text("${words.tomorrow}${feastTitle(tomorrowData!)}", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isUserReminder ? Colors.white70 : lightGold, fontSize: 11, fontWeight: FontWeight.bold))),
+              Flexible(child: Text("${words.tomorrow}${feastTitle(tomorrowData!, length: oneLine)}", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isUserReminder ? Colors.white70 : lightGold, fontSize: 11, fontWeight: FontWeight.bold))),
             ]),
           ),
         Text(todayData?['display_date'] ?? "", style: TextStyle(color: primaryGold, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.4, shadows: laserEngravedShadows)),
@@ -454,7 +456,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
         // 5️⃣ OPTICAL TYPOGRAPHY SCALING (who celebrates); a tap opens the panel with every name
         GestureDetector(
           onTap: () => setState(() { selectedResult = todayData; isPickingPlace = false; isMicroDrawerOpen = false; isMacroDrawerOpen = true; }),
-          child: _buildTitle(todayData, w * 0.072, w * 0.042, shortNames(todayData), shadows: laserEngravedShadows)),
+          child: _buildTitle(todayData, w * 0.072, w * 0.042, shortNames(todayData, length: tight ? oneLine : shownLength), oneRow: tight, countLeft: true, shadows: laserEngravedShadows)),
         Divider(color: primaryGold.withOpacity(0.3), thickness: 0.5, indent: 60, endIndent: 60),
         // 5️⃣ OPTICAL TYPOGRAPHY SCALING (Quote) — shrinks only when the space left is too small
         Expanded(key: const ValueKey('quote'), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: w * 0.88, child: Text(_shownText(todayData, showModernMain), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: w * 0.05, fontStyle: FontStyle.italic, color: lightGold, height: 1.2, shadows: laserEngravedShadows)))))),
@@ -584,13 +586,20 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   }
 
   /// Who celebrates in large letters with the feast under it, or the other way round (see [namesLead]).
-  Widget _buildTitle(Map<String, dynamic>? item, double large, double small, String names, {bool wrap = false, List<Shadow>? shadows, TextAlign align = TextAlign.center}) {
+  Widget _buildTitle(Map<String, dynamic>? item, double large, double small, String names, {bool wrap = false, bool oneRow = false, bool countLeft = false, List<Shadow>? shadows, TextAlign align = TextAlign.center}) {
     final String saint = item?['saint'] ?? '';
     final bool lead = namesLead(item);
-    final title = Text(lead ? names : saint, textAlign: align, style: TextStyle(fontSize: lead ? large : large * 0.8, color: Colors.white, fontWeight: FontWeight.bold, height: 1.15, shadows: shadows));
+    final int left = countLeft ? namesLeft(item, names) : 0;
+    // Names, then how many more a tap shows: small, gold and underlined, so that it is seen to open
+    Text who(String text, TextStyle style) => Text.rich(TextSpan(text: left > 0 ? '$text ' : text, children: [
+      if (left > 0) TextSpan(text: words.more(left), style: TextStyle(color: lightGold, fontSize: small, fontWeight: FontWeight.normal, decoration: TextDecoration.underline, decorationColor: primaryGold)),
+    ]), textAlign: align, style: style);
+    final titleStyle = TextStyle(fontSize: lead ? large : large * 0.8, color: Colors.white, fontWeight: FontWeight.bold, height: 1.15, shadows: shadows);
+    final title = lead ? who(wrap || oneRow ? names : inTwoLines(names), titleStyle) : Text(saint, textAlign: align, style: titleStyle);
+    final underStyle = TextStyle(fontSize: small, color: Colors.white70, height: 1.15, shadows: shadows);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align == TextAlign.center ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
       if (lead && !wrap) FittedBox(fit: BoxFit.scaleDown, child: title) else title,
-      if (names.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(lead ? saint : names, textAlign: align, style: TextStyle(fontSize: small, color: Colors.white70, height: 1.15, shadows: shadows))),
+      if (names.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: lead ? Text(saint, textAlign: align, style: underStyle) : who(names, underStyle)),
     ]);
   }
 
