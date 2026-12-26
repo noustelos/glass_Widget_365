@@ -552,7 +552,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
 
   Widget _buildSelectionView() {
     return SingleChildScrollView(padding: const EdgeInsets.only(top: 10), child: Column(children: [
-      SelectableText(selectedResult!['display_date'] ?? "", textAlign: TextAlign.center, style: TextStyle(color: primaryGold, fontSize: 11, fontWeight: FontWeight.bold)),
+      // With the year: the calendar opens any from 2024 to 2030. Random quotes have no date.
+      SelectableText(selectedResult!['display_date'] == null ? "" : "${selectedResult!['display_date']} ${(selectedResult!['date'] as String).substring(0, 4)}", textAlign: TextAlign.center, style: TextStyle(color: primaryGold, fontSize: 11, fontWeight: FontWeight.bold)),
       _buildTitle(selectedResult, 21, 14, namesOf(selectedResult).join(', '), wrap: true),
       Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5), child: Text(showModernSearch ? (selectedResult!['translation'] ?? "") : (selectedResult!['quote'] ?? ""), textAlign: TextAlign.center, style: TextStyle(color: lightGold, fontStyle: FontStyle.italic, fontSize: 18, height: 1.2))),
       if (selectedResult!['reference'] != null) Text(selectedResult!['reference'], style: const TextStyle(color: Colors.white38, fontSize: 11), textAlign: TextAlign.center),
