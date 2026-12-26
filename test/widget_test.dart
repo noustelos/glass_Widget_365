@@ -180,6 +180,51 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('copy and share send the text on the screen', (tester) async {
+    final sent = <String>[];
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const share = MethodChannel('dev.fluttercommunity.plus/share');
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') sent.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    messenger.setMockMethodCallHandler(share, (call) async {
+      sent.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      messenger.setMockMethodCallHandler(share, null);
+    });
+    const ancient = 'Οὗτός ἐστιν ὁ Υἱός μου ὁ ἀγαπητός', modern = 'Αυτός είναι ο αγαπημένος μου Υιός';
+    Future<void> copyAndShare(String start) async {
+      sent.clear();
+      await tester.tap(find.byIcon(Icons.copy).hitTestable());
+      await tester.tap(find.byIcon(Icons.share).hitTestable());
+      await tester.pumpAndSettle();
+      expect(sent, hasLength(2));
+      expect(sent.first, allOf(startsWith(start), endsWith('\nΚατά Ματθαίον 3:17')));
+      expect(sent.last, sent.first);
+    }
+
+    // The card's own drawer
+    await pumpAt(tester, DateTime(2027, 1, 6, 10));
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await copyAndShare(ancient);
+    await tester.tap(find.bySemanticsLabel('Μετάφραση').first, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await copyAndShare(modern);
+
+    // The panel has a switch of its own
+    await tester.tap(find.text('Φώτης, Φωτεινή κ.ά.'));
+    await tester.pumpAndSettle();
+    await copyAndShare(ancient);
+    await tester.tap(find.text('Μετάφραση'));
+    await tester.pumpAndSettle();
+    await copyAndShare(modern);
+  });
+
   test('typed dates are read day first, with any usual separator', () {
     for (final text in ['8/4/2029', '08/04/2029', '8.4.2029', '8-4-29', '8 4 2029', ' 08,04,29 ']) {
       expect(parseTypedDate(text), DateTime(2029, 4, 8), reason: text);

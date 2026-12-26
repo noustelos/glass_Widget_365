@@ -316,6 +316,12 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
 
   void _launchURL(String? url) async { if (url == null || url.isEmpty) return; final Uri uri = Uri.parse(url); if (await canLaunchUrl(uri)) await launchUrl(uri); }
 
+  /// The ancient text, or its translation when the switch is on.
+  static String _shownText(Map<String, dynamic>? item, bool modern) => item?[modern ? 'translation' : 'quote'] ?? '';
+
+  /// Copy and share send what is on the screen, with its source.
+  static String _textToSend(Map<String, dynamic>? item, bool modern) => '${_shownText(item, modern)}\n${item?['reference'] ?? ''}'.trim();
+
   void _getNewRandomQuote() {
     if (extraQuotesData.isEmpty) return;
     final random = Random();
@@ -438,7 +444,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
           child: _buildTitle(todayData, w * 0.072, w * 0.042, shortNames(todayData), shadows: laserEngravedShadows)),
         Divider(color: primaryGold.withOpacity(0.3), thickness: 0.5, indent: 60, endIndent: 60),
         // 5️⃣ OPTICAL TYPOGRAPHY SCALING (Quote) — shrinks only when the space left is too small
-        Expanded(key: const ValueKey('quote'), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: w * 0.88, child: Text(showModernMain ? (todayData?['translation'] ?? "") : (todayData?['quote'] ?? ""), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: w * 0.05, fontStyle: FontStyle.italic, color: lightGold, height: 1.2, shadows: laserEngravedShadows)))))),
+        Expanded(key: const ValueKey('quote'), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: w * 0.88, child: Text(_shownText(todayData, showModernMain), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: w * 0.05, fontStyle: FontStyle.italic, color: lightGold, height: 1.2, shadows: laserEngravedShadows)))))),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           if ((todayData?['wiki_url'] ?? '').isNotEmpty) IconButton(style: _cardButton, icon: const Icon(Icons.info_outline, semanticLabel: 'Βίος στη Βικιπαίδεια', color: Colors.white38, size: 18), onPressed: () => _launchURL(todayData?['wiki_url']))
           else const SizedBox(width: 48),
@@ -470,8 +476,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       height: w * 0.18, width: w, radius: radius, isLight: true, 
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
         _buildCustomSwitch(showModernMain, (v) => setState(() => showModernMain = v)),
-        IconButton(icon: const Icon(Icons.share, semanticLabel: 'Κοινοποίηση', color: Colors.white70, size: 20), onPressed: () => Share.share("${todayData?['quote']}\n${todayData?['reference']}")),
-        IconButton(icon: const Icon(Icons.copy, semanticLabel: 'Αντιγραφή', color: Colors.white70, size: 20), onPressed: () => Clipboard.setData(ClipboardData(text: "${todayData?['quote']}\n${todayData?['reference']}"))),
+        IconButton(icon: const Icon(Icons.share, semanticLabel: 'Κοινοποίηση', color: Colors.white70, size: 20), onPressed: () => Share.share(_textToSend(todayData, showModernMain))),
+        IconButton(icon: const Icon(Icons.copy, semanticLabel: 'Αντιγραφή', color: Colors.white70, size: 20), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(todayData, showModernMain)))),
         IconButton(icon: const Icon(Icons.grid_view_rounded, semanticLabel: 'Αναζήτηση και ημερολόγιο', color: Colors.white, size: 22), onPressed: () => setState(() { isMicroDrawerOpen = false; isMacroDrawerOpen = true; })),
       ])
     );
@@ -583,7 +589,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       // With the year: the calendar opens any from 2024 to four years ahead. Random quotes have no date.
       SelectableText(selectedResult!['display_date'] == null ? "" : "${selectedResult!['display_date']} ${(selectedResult!['date'] as String).substring(0, 4)}", textAlign: TextAlign.center, style: TextStyle(color: primaryGold, fontSize: 11, fontWeight: FontWeight.bold)),
       _buildTitle(selectedResult, names.length > 34 ? 17 : 21, 14, names, wrap: true),
-      Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5), child: Text(showModernSearch ? (selectedResult!['translation'] ?? "") : (selectedResult!['quote'] ?? ""), textAlign: TextAlign.center, style: TextStyle(color: lightGold, fontStyle: FontStyle.italic, fontSize: 18, height: 1.2))),
+      Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5), child: Text(_shownText(selectedResult, showModernSearch), textAlign: TextAlign.center, style: TextStyle(color: lightGold, fontStyle: FontStyle.italic, fontSize: 18, height: 1.2))),
       if (selectedResult!['reference'] != null) Text(selectedResult!['reference'], style: const TextStyle(color: Colors.white38, fontSize: 11), textAlign: TextAlign.center),
       ]))),
       const SizedBox(height: 4),
@@ -591,8 +597,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
         _buildCustomSwitch(showModernSearch, (v) => setState(() => showModernSearch = v), label: 'Μετάφραση', withBorder: true),
         const SizedBox(width: 8),
         _buildReminderButton(selectedResult, Colors.white70),
-        IconButton(style: _rowButton, icon: const Icon(Icons.copy, semanticLabel: 'Αντιγραφή', color: Colors.white70, size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: "${selectedResult!['quote']}\n${selectedResult!['reference'] ?? ''}"))),
-        IconButton(style: _rowButton, icon: const Icon(Icons.share, semanticLabel: 'Κοινοποίηση', color: Colors.white70, size: 18), onPressed: () => Share.share("${selectedResult!['quote']}\n${selectedResult!['reference'] ?? ''}")),
+        IconButton(style: _rowButton, icon: const Icon(Icons.copy, semanticLabel: 'Αντιγραφή', color: Colors.white70, size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(selectedResult, showModernSearch)))),
+        IconButton(style: _rowButton, icon: const Icon(Icons.share, semanticLabel: 'Κοινοποίηση', color: Colors.white70, size: 18), onPressed: () => Share.share(_textToSend(selectedResult, showModernSearch))),
       ]),
     ]);
   }
