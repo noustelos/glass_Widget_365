@@ -70,6 +70,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   List<Map<String, dynamic>> upcomingFeasts = [];
   List<dynamic> extraQuotesData = [];
   String sunrise = "--:--", sunset = "--:--", moonIcon = "🌑", formattedDate = "";
+  bool isAwayFromAthens = false;
   final Color primaryGold = const Color(0xFFD4AF37), lightGold = const Color(0xFFF7E29F);
 
   @override
@@ -99,8 +100,9 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
 
   void _calculateAstroData() {
     final now = widget.clock();
-    final times = AstroEngine.getSunTimes(now, 37.98, 23.72);
+    final times = AstroEngine.athensSunTimes(now);
     setState(() {
+      isAwayFromAthens = now.timeZoneOffset != tz.TZDateTime.from(now, tz.getLocation('Europe/Athens')).timeZoneOffset;
       sunrise = times['sunrise']!; sunset = times['sunset']!;
       moonIcon = AstroEngine.getMoonPhaseIcon(now);
       formattedDate = DateFormat('EEEE, d MMMM yyyy', 'el_GR').format(now);
@@ -376,6 +378,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
                 Text(sunrise, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
                 const SizedBox(width: 15), Text(moonIcon, style: const TextStyle(fontSize: 16)),
                 const SizedBox(width: 15), Text(sunset, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                // The times are Athens time, so say it where the clock differs.
+                if (isAwayFromAthens) ...[const SizedBox(width: 8), const Text('Αθήνα', style: TextStyle(color: Colors.white54, fontSize: 11))],
               ]),
               const SizedBox(height: 8),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -558,7 +562,16 @@ class MobileBackground extends StatelessWidget {
 class AstroEngine {
   static double degToRad(double d) => d * pi / 180;
   static double radToDeg(double r) => r * 180 / pi;
-  static Map<String, String> getSunTimes(DateTime date, double lat, double lon) {
+
+  /// UTC offset in Athens at noon of [day], so clock-change days get the new time.
+  static Duration athensUtcOffset(DateTime day) =>
+      tz.TZDateTime(tz.getLocation('Europe/Athens'), day.year, day.month, day.day, 12).timeZoneOffset;
+
+  /// Sunrise and sunset in Athens, in Athens time wherever the visitor is.
+  static Map<String, String> athensSunTimes(DateTime day) =>
+      getSunTimes(day, 37.98, 23.72, athensUtcOffset(day));
+
+  static Map<String, String> getSunTimes(DateTime date, double lat, double lon, Duration utcOffset) {
     int dayOfYear = int.parse(DateFormat("D").format(date));
     double lngHour = lon / 15, tRise = dayOfYear + ((6 - lngHour) / 24), tSet = dayOfYear + ((18 - lngHour) / 24);
     double? calc(double t, bool isRise) {
@@ -574,7 +587,7 @@ class AstroEngine {
     }
     String fmt(double? ut) {
       if (ut == null) return "--:--";
-      double lt = (ut + DateTime.now().timeZoneOffset.inHours) % 24;
+      double lt = (ut + utcOffset.inMinutes / 60) % 24;
       return "${lt.floor().toString().padLeft(2, '0')}:${((lt - lt.floor()) * 60).floor().toString().padLeft(2, '0')}";
     }
     return {'sunrise': fmt(calc(tRise, true)), 'sunset': fmt(calc(tSet, false))};

@@ -50,7 +50,7 @@ The UI lives in `lib/main.dart`. Two pure-Dart files hold the logic: `lib/church
 
 - **`OrthodoxyHomePage`** — the entire app state: today/tomorrow data, search, date picker, reminders, and a three-layer stacked UI (main card → "micro drawer" toolbar → full-screen "macro drawer" with search/calendar). All sizes are proportional to a clamped width `w` (300–380px) so the widget scales — keep new UI dimensions as multiples of `w`, not absolute pixels.
 - **`GlassWidget`** — the reusable glassmorphism container (BackdropFilter blur + gradient borders/shadows, all proportional to width). Every card uses it.
-- **`AstroEngine`** — pure-math sunrise/sunset and moon phase. Coordinates are hardcoded to Athens (37.98, 23.72).
+- **`AstroEngine`** — pure-math sunrise/sunset and moon phase. Coordinates are hardcoded to Athens (37.98, 23.72). Times are always Athens time (`Europe/Athens` via `timezone`), never the visitor's zone; the panel adds a small «Αθήνα» label when the visitor's clock differs.
 - **`MobileBackground`** — dark gradient + radial orbs rendered behind the widget stack **only when `!kIsWeb`**, so the glass blur has something to act on in the standalone apps. On web nothing is rendered and the page stays transparent.
 
 ### Data: static JSON assets

@@ -90,6 +90,17 @@ void main() {
     expect(find.textContaining('26 Οκτωβρίου 2027'), findsOneWidget);
   });
 
+  testWidgets('sun times say Athens only where the clock differs', (tester) async {
+    final now = DateTime(2027, 1, 15, 10);
+    await pumpAt(tester, now, width: 300);
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.grid_view_rounded));
+    await tester.pumpAndSettle();
+    final away = now.timeZoneOffset != const Duration(hours: 2);
+    expect(find.text('Αθήνα'), away ? findsOneWidget : findsNothing);
+  });
+
   testWidgets('random quotes have no reminder button', (tester) async {
     await pumpAt(tester, DateTime(2026, 12, 26, 10));
     await tester.tap(find.byIcon(Icons.menu));
