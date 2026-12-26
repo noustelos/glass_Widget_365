@@ -16,29 +16,34 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'church_calendar.dart';
 import 'date_dialog.dart';
+import 'english.dart';
 import 'greek_search.dart';
 import 'host_page.dart';
 import 'places.dart';
+import 'words.dart';
 
 final FlutterLocalNotificationsPlugin notificationsPlugin = FlutterLocalNotificationsPlugin();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   listenToHostPage();
-  initializeDateFormatting('el_GR', null).then((_) {
-    runApp(const OrthodoxyApp());
+  final words = Words.of(Uri.base);
+  initializeDateFormatting(words.dateLocale, null).then((_) {
+    runApp(OrthodoxyApp(words: words));
   });
 }
 
 class OrthodoxyApp extends StatelessWidget {
   final DateTime Function() clock;
-  const OrthodoxyApp({super.key, this.clock = DateTime.now});
+  final Words words;
+  const OrthodoxyApp({super.key, this.clock = DateTime.now, this.words = Words.greek});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      locale: const Locale('el'),
-      supportedLocales: const [Locale('el')],
+      // British English, for day-first dates and weeks from Monday
+      locale: words.isEnglish ? const Locale('en', 'GB') : const Locale('el'),
+      supportedLocales: const [Locale('el'), Locale('en', 'GB')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         primarySwatch: Colors.blue, 
@@ -46,7 +51,7 @@ class OrthodoxyApp extends StatelessWidget {
         canvasColor: Colors.transparent,
         scaffoldBackgroundColor: Colors.transparent,
       ),
-      home: OrthodoxyHomePage(clock: clock),
+      home: OrthodoxyHomePage(clock: clock, words: words),
     );
   }
 }
@@ -54,7 +59,8 @@ class OrthodoxyApp extends StatelessWidget {
 class OrthodoxyHomePage extends StatefulWidget {
   /// Source of the current time; tests replace it to check specific days.
   final DateTime Function() clock;
-  const OrthodoxyHomePage({super.key, this.clock = DateTime.now});
+  final Words words;
+  const OrthodoxyHomePage({super.key, this.clock = DateTime.now, this.words = Words.greek});
   @override
   State<OrthodoxyHomePage> createState() => _OrthodoxyHomePageState();
 }
@@ -76,6 +82,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   ChurchCalendar? _calendar;
+  English? _english;
+  Words get words => widget.words;
   late final Timer _dayTimer;
   String _shownDay = '';
   List<Map<String, dynamic>> upcomingFeasts = [];
@@ -83,7 +91,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   String sunrise = "--:--", sunset = "--:--", moonIcon = "🌑", formattedDate = "";
   Place place = places.first;
   bool isPickingPlace = false;
-  List<Place> placeResults = places;
+  late final List<Place> _allPlaces = words.isEnglish ? placesInEnglish : places;
+  late List<Place> placeResults = _allPlaces;
   static const String _placeKey = 'place';
   static final RegExp _reminderKey = RegExp(r'^\d{4}-\d{2}-\d{2}$');
   final Color primaryGold = const Color(0xFFD4AF37), lightGold = const Color(0xFFF7E29F);
@@ -120,7 +129,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       isMicroDrawerOpen = isMacroDrawerOpen = false;
       showModernMain = showModernSearch = false;
       isPickingPlace = false;
-      placeResults = places;
+      placeResults = _allPlaces;
       selectedResult = null;
       searchResultsList = [];
     });
@@ -144,6 +153,9 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     await notificationsPlugin.initialize(settings);
   }
 
+  /// The day in the language of the widget.
+  Map<String, dynamic>? _told(Map<String, dynamic>? entry) => entry == null ? null : _english?.entry(entry) ?? entry;
+
   /// Today's and tomorrow's feasts, the coming ones for search, and the sun and moon.
   void _showDay() {
     _calculateAstroData();
@@ -151,9 +163,9 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     if (calendar == null) return;
     final now = widget.clock();
     setState(() {
-      upcomingFeasts = calendar.upcoming(now);
-      todayData = calendar.entryFor(now);
-      tomorrowData = calendar.entryFor(DateTime(now.year, now.month, now.day + 1));
+      upcomingFeasts = [for (final e in calendar.upcoming(now)) _told(e)!];
+      todayData = _told(calendar.entryFor(now));
+      tomorrowData = _told(calendar.entryFor(DateTime(now.year, now.month, now.day + 1)));
     });
   }
 
@@ -164,11 +176,11 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     setState(() {
       sunrise = times['sunrise']!; sunset = times['sunset']!;
       moonIcon = AstroEngine.getMoonPhaseIcon(now);
-      formattedDate = DateFormat('EEEE, d MMMM yyyy', 'el_GR').format(now);
+      formattedDate = DateFormat('EEEE, d MMMM yyyy', words.dateLocale).format(now);
     });
   }
 
-  void _setPicking(bool open) => setState(() { isPickingPlace = open; placeResults = places; });
+  void _setPicking(bool open) => setState(() { isPickingPlace = open; placeResults = _allPlaces; });
 
   void _choosePlace(Place chosen) {
     place = chosen;
@@ -183,7 +195,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   ];
 
   void _advancedSearch(String query) {
-    setState(() { selectedResult = null; searchResultsList = searchSaints(upcomingFeasts, query); });
+    setState(() { selectedResult = null; searchResultsList = words.isEnglish ? English.search(upcomingFeasts, query) : searchSaints(upcomingFeasts, query); });
   }
 
   /// The calendar in the widget's own wine red, gold and Didot.
@@ -232,7 +244,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       builder: (context) => Theme(data: _calendarTheme, child: DateDialog(initialDate: widget.clock(), firstDate: DateTime(2024), lastDate: DateTime(widget.clock().year + 4, 12, 31))),
     );
     if (picked != null) {
-      final result = _calendar?.entryFor(picked);
+      final result = _told(_calendar?.entryFor(picked));
       if (result != null) { setState(() { isPickingPlace = false; selectedResult = result; _searchController.clear(); searchResultsList = []; }); }
     }
   }
@@ -261,16 +273,16 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       await _prefs?.remove(key);
       if (!mounted) return;
       setState(() { _scheduledDates.remove(key); });
-      messenger.showSnackBar(const SnackBar(content: Text("Η υπενθύμιση ακυρώθηκε.")));
+      messenger.showSnackBar(SnackBar(content: Text(words.reminderOff)));
     } else {
-      await notificationsPlugin.zonedSchedule(int.parse(key.replaceAll('-', '')), "Υπενθύμιση", "Αύριο: ${feastTitle(item!)}", tz.TZDateTime.from(_reminderTime(feast), tz.local),
+      await notificationsPlugin.zonedSchedule(int.parse(key.replaceAll('-', '')), words.reminder, "${words.tomorrow}${feastTitle(item!)}", tz.TZDateTime.from(_reminderTime(feast), tz.local),
         const NotificationDetails(android: AndroidNotificationDetails('saint_channel', 'Reminders', importance: Importance.max, priority: Priority.high), iOS: DarwinNotificationDetails()),
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime, androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle);
       await _prefs?.setBool(key, true);
       if (!mounted) return;
       setState(() { _scheduledDates.add(key); });
-      final String when = DateFormat('d MMMM yyyy', 'el_GR').format(feast);
-      messenger.showSnackBar(SnackBar(backgroundColor: primaryGold, content: Text("Η υπενθύμιση αποθηκεύτηκε για την εορτή στις $when.", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold))));
+      final String when = DateFormat('d MMMM yyyy', words.dateLocale).format(feast);
+      messenger.showSnackBar(SnackBar(backgroundColor: primaryGold, content: Text("${words.reminderOn}$when.", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold))));
     }
   }
 
@@ -280,7 +292,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     final feast = kIsWeb ? null : _reminderFeastDate(item);
     if (feast == null) return const SizedBox.shrink();
     final bool isScheduled = _scheduledDates.contains(dateKey(feast));
-    return IconButton(style: _rowButton, icon: Icon(isScheduled ? Icons.notifications_active : Icons.notifications_active_outlined, semanticLabel: 'Υπενθύμιση', color: isScheduled ? primaryGold : idleColor, size: 18), onPressed: () => _scheduleReminder(item));
+    return IconButton(style: _rowButton, icon: Icon(isScheduled ? Icons.notifications_active : Icons.notifications_active_outlined, semanticLabel: words.reminder, color: isScheduled ? primaryGold : idleColor, size: 18), onPressed: () => _scheduleReminder(item));
   }
 
   Future<void> loadAllDataSources() async {
@@ -296,6 +308,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     }
     Future<List<dynamic>> load(String name) => read(name);
     try {
+      if (words.isEnglish) _english = English(await read<Map<String, dynamic>>('en'));
       final months = await Future.wait(monthAssets.map(load));
       final calendar = ChurchCalendar(fixed: [for (final m in months) ...m], movable: await load('movable'), names: await read<Map<String, dynamic>>('names').catchError((_) => <String, dynamic>{}));
       if (!mounted) return;
@@ -325,7 +338,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   void _getNewRandomQuote() {
     if (extraQuotesData.isEmpty) return;
     final random = Random();
-    setState(() { isPickingPlace = false; _searchController.clear(); searchResultsList = []; selectedResult = Map.from(extraQuotesData[random.nextInt(extraQuotesData.length)]); });
+    setState(() { isPickingPlace = false; _searchController.clear(); searchResultsList = []; selectedResult = _told(Map.from(extraQuotesData[random.nextInt(extraQuotesData.length)])); });
   }
 
   @override
@@ -433,7 +446,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(isUserReminder ? Icons.alarm_on : Icons.notification_important_rounded, color: isUserReminder ? Colors.redAccent : primaryGold, size: 14),
               const SizedBox(width: 6),
-              Flexible(child: Text("Αύριο: ${feastTitle(tomorrowData!)}", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isUserReminder ? Colors.white70 : lightGold, fontSize: 11, fontWeight: FontWeight.bold))),
+              Flexible(child: Text("${words.tomorrow}${feastTitle(tomorrowData!)}", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isUserReminder ? Colors.white70 : lightGold, fontSize: 11, fontWeight: FontWeight.bold))),
             ]),
           ),
         Text(todayData?['display_date'] ?? "", style: TextStyle(color: primaryGold, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.4, shadows: laserEngravedShadows)),
@@ -446,7 +459,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
         // 5️⃣ OPTICAL TYPOGRAPHY SCALING (Quote) — shrinks only when the space left is too small
         Expanded(key: const ValueKey('quote'), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: w * 0.88, child: Text(_shownText(todayData, showModernMain), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: w * 0.05, fontStyle: FontStyle.italic, color: lightGold, height: 1.2, shadows: laserEngravedShadows)))))),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          if ((todayData?['wiki_url'] ?? '').isNotEmpty) IconButton(style: _cardButton, icon: const Icon(Icons.info_outline, semanticLabel: 'Βίος στη Βικιπαίδεια', color: Colors.white38, size: 18), onPressed: () => _launchURL(todayData?['wiki_url']))
+          if ((todayData?['wiki_url'] ?? '').isNotEmpty) IconButton(style: _cardButton, icon: Icon(Icons.info_outline, semanticLabel: words.life, color: Colors.white38, size: 18), onPressed: () => _launchURL(todayData?['wiki_url']))
           else const SizedBox(width: 48),
           Flexible(child: Text(todayData?['reference'] ?? "", textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white38, fontSize: 11))),
           // 7️⃣ ANIMATED ICON POLISH
@@ -459,7 +472,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
               child: Icon(
                 isMicroDrawerOpen ? Icons.keyboard_arrow_up : Icons.menu,
                 key: ValueKey(isMicroDrawerOpen),
-                semanticLabel: isMicroDrawerOpen ? 'Κλείσιμο μενού' : 'Μενού',
+                semanticLabel: isMicroDrawerOpen ? words.closeMenu : words.menu,
                 color: Colors.white70,
                 size: 20,
               ),
@@ -476,9 +489,9 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       height: w * 0.18, width: w, radius: radius, isLight: true, 
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
         _buildCustomSwitch(showModernMain, (v) => setState(() => showModernMain = v)),
-        IconButton(icon: const Icon(Icons.share, semanticLabel: 'Κοινοποίηση', color: Colors.white70, size: 20), onPressed: () => Share.share(_textToSend(todayData, showModernMain))),
-        IconButton(icon: const Icon(Icons.copy, semanticLabel: 'Αντιγραφή', color: Colors.white70, size: 20), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(todayData, showModernMain)))),
-        IconButton(icon: const Icon(Icons.grid_view_rounded, semanticLabel: 'Αναζήτηση και ημερολόγιο', color: Colors.white, size: 22), onPressed: () => setState(() { isMicroDrawerOpen = false; isMacroDrawerOpen = true; })),
+        IconButton(icon: Icon(Icons.share, semanticLabel: words.share, color: Colors.white70, size: 20), onPressed: () => Share.share(_textToSend(todayData, showModernMain))),
+        IconButton(icon: Icon(Icons.copy, semanticLabel: words.copy, color: Colors.white70, size: 20), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(todayData, showModernMain)))),
+        IconButton(icon: Icon(Icons.grid_view_rounded, semanticLabel: words.searchAndCalendar, color: Colors.white, size: 22), onPressed: () => setState(() { isMicroDrawerOpen = false; isMacroDrawerOpen = true; })),
       ])
     );
   }
@@ -502,20 +515,20 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
               ]),
               _buildPlaceButton(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                IconButton(icon: const Icon(Icons.calendar_month, semanticLabel: 'Ημερολόγιο', color: Colors.white, size: 22), onPressed: () => _selectDate(context)),
-                IconButton(icon: const Icon(Icons.close, semanticLabel: 'Κλείσιμο', color: Colors.white70, size: 18), onPressed: () => setState(() { isMacroDrawerOpen = false; isPickingPlace = false; })),
-                TextButton.icon(onPressed: _getNewRandomQuote, icon: Icon(Icons.auto_awesome, color: primaryGold, size: 18), label: const Text("Νέο", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold))),
+                IconButton(icon: Icon(Icons.calendar_month, semanticLabel: words.calendar, color: Colors.white, size: 22), onPressed: () => _selectDate(context)),
+                IconButton(icon: Icon(Icons.close, semanticLabel: words.close, color: Colors.white70, size: 18), onPressed: () => setState(() { isMacroDrawerOpen = false; isPickingPlace = false; })),
+                TextButton.icon(onPressed: _getNewRandomQuote, icon: Icon(Icons.auto_awesome, color: primaryGold, size: 18), label: Text(words.another, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold))),
               ]),
               if (isPickingPlace) Expanded(child: _buildPlaceList()) else ...[
               Container(margin: const EdgeInsets.symmetric(vertical: 8), height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: primaryGold.withOpacity(0.8), width: 1.5)),
                 child: TextField(controller: _searchController, style: const TextStyle(color: Colors.white, fontSize: 14), onChanged: _advancedSearch,
-                  decoration: InputDecoration(hintText: "Αναζήτηση...", hintStyle: const TextStyle(color: Colors.white38), prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
+                  decoration: InputDecoration(hintText: words.search, hintStyle: const TextStyle(color: Colors.white38), prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
               const Divider(color: Colors.white24, height: 1),
               Expanded(child: (selectedResult == null && searchResultsList.isEmpty) ? Center(child: _searchController.text.trim().isEmpty
-                ? const Text("Αναζητήστε όνομα...", style: TextStyle(color: Colors.white24, fontSize: 13))
-                : const Text("Δεν βρέθηκε.\nΔοκιμάστε άλλο όνομα ή εορτή.", textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 13))) : (selectedResult != null) ? _buildSelectionView() : _buildSearchResultsList()),
+                ? Text(words.searchHint, style: const TextStyle(color: Colors.white24, fontSize: 13))
+                : Text(words.notFound, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 13))) : (selectedResult != null) ? _buildSelectionView() : _buildSearchResultsList()),
               ],
-              TextButton(onPressed: () => _launchURL("https://365orthodoxy.com"), style: TextButton.styleFrom(minimumSize: const Size(48, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: Text("365orthodoxy.com", style: TextStyle(color: const Color(0xFFC5A059).withOpacity(0.7), fontSize: 11, letterSpacing: 1.1))),
+              TextButton(onPressed: () => _launchURL(words.site), style: TextButton.styleFrom(minimumSize: const Size(48, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: Text("365orthodoxy.com", style: TextStyle(color: const Color(0xFFC5A059).withOpacity(0.7), fontSize: 11, letterSpacing: 1.1))),
             ])
           )))),
     ]);
@@ -528,7 +541,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       style: TextButton.styleFrom(foregroundColor: lightGold, minimumSize: const Size(48, 36), padding: const EdgeInsets.symmetric(horizontal: 12), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.place_outlined, size: 15), const SizedBox(width: 4),
-        Text(place.name, style: const TextStyle(fontFamily: 'GFSDidot', fontSize: 14, fontWeight: FontWeight.bold)),
+        Text(words.isEnglish ? place.english : place.name, style: const TextStyle(fontFamily: 'GFSDidot', fontSize: 14, fontWeight: FontWeight.bold)),
         Icon(isPickingPlace ? Icons.expand_less : Icons.expand_more, size: 18),
       ]),
     );
@@ -537,18 +550,18 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   Widget _buildPlaceList() {
     return Column(children: [
       Container(margin: const EdgeInsets.symmetric(vertical: 8), height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: primaryGold.withOpacity(0.8), width: 1.5)),
-        child: TextField(key: const ValueKey('place'), style: const TextStyle(color: Colors.white, fontSize: 14), onChanged: (query) => setState(() => placeResults = Place.search(query)),
-          decoration: InputDecoration(hintText: "Πόλη ή νησί...", hintStyle: const TextStyle(color: Colors.white38), prefixIcon: const Icon(Icons.place_outlined, color: Colors.white38, size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
+        child: TextField(key: const ValueKey('place'), style: const TextStyle(color: Colors.white, fontSize: 14), onChanged: (query) => setState(() => placeResults = Place.search(query, english: words.isEnglish)),
+          decoration: InputDecoration(hintText: words.place, hintStyle: const TextStyle(color: Colors.white38), prefixIcon: const Icon(Icons.place_outlined, color: Colors.white38, size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
       const Divider(color: Colors.white24, height: 1),
       Expanded(child: placeResults.isEmpty
-        ? const Center(child: Text("Δεν υπάρχει στη λίστα.\nΔιαλέξτε τον πιο κοντινό τόπο.", textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 13)))
+        ? Center(child: Text(words.noPlace, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 13)))
         : ListView.separated(padding: EdgeInsets.zero, itemCount: placeResults.length,
             separatorBuilder: (context, index) => const Divider(color: Colors.white12, height: 1),
             itemBuilder: (context, index) {
               final item = placeResults[index];
               final chosen = item == place;
               return ListTile(dense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 8), onTap: () => _choosePlace(item),
-                title: Text(item.name, style: TextStyle(color: chosen ? lightGold : Colors.white, fontSize: 16, fontWeight: chosen ? FontWeight.bold : FontWeight.normal)),
+                title: Text(words.isEnglish ? item.english : item.name, style: TextStyle(color: chosen ? lightGold : Colors.white, fontSize: 16, fontWeight: chosen ? FontWeight.bold : FontWeight.normal)),
                 trailing: chosen ? Icon(Icons.check, color: primaryGold, size: 18) : null);
             })),
     ]);
@@ -594,17 +607,17 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       ]))),
       const SizedBox(height: 4),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        _buildCustomSwitch(showModernSearch, (v) => setState(() => showModernSearch = v), label: 'Μετάφραση', withBorder: true),
+        _buildCustomSwitch(showModernSearch, (v) => setState(() => showModernSearch = v), label: words.translation, withBorder: true),
         const SizedBox(width: 8),
         _buildReminderButton(selectedResult, Colors.white70),
-        IconButton(style: _rowButton, icon: const Icon(Icons.copy, semanticLabel: 'Αντιγραφή', color: Colors.white70, size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(selectedResult, showModernSearch)))),
-        IconButton(style: _rowButton, icon: const Icon(Icons.share, semanticLabel: 'Κοινοποίηση', color: Colors.white70, size: 18), onPressed: () => Share.share(_textToSend(selectedResult, showModernSearch))),
+        IconButton(style: _rowButton, icon: Icon(Icons.copy, semanticLabel: words.copy, color: Colors.white70, size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(selectedResult, showModernSearch)))),
+        IconButton(style: _rowButton, icon: Icon(Icons.share, semanticLabel: words.share, color: Colors.white70, size: 18), onPressed: () => Share.share(_textToSend(selectedResult, showModernSearch))),
       ]),
     ]);
   }
 
   Widget _buildCustomSwitch(bool value, Function(bool) onChanged, {String? label, bool withBorder = false}) {
-    return Semantics(label: label == null ? 'Μετάφραση' : null, toggled: value, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onChanged(!value), child: SizedBox(height: 40, child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+    return Semantics(label: label == null ? words.translation : null, toggled: value, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onChanged(!value), child: SizedBox(height: 40, child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
       if (label != null) Padding(padding: const EdgeInsets.only(right: 8), child: Text(label, style: const TextStyle(color: Colors.white70, fontSize: 14))),
       Container(width: 48, height: 26, padding: const EdgeInsets.all(3), decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: withBorder ? primaryGold.withOpacity(0.6) : Colors.white30, width: 1.5), color: value ? Colors.white.withOpacity(0.15) : Colors.black38),
         child: AnimatedAlign(duration: const Duration(milliseconds: 250), curve: Curves.easeInOut, alignment: value ? Alignment.centerRight : Alignment.centerLeft,

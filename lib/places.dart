@@ -1,4 +1,5 @@
 import 'greek_search.dart';
+import 'latin_search.dart';
 
 /// A place whose sunrise and sunset the widget can show. All of them keep the
 /// same clock (Greece and Cyprus), so one UTC offset serves the whole list.
@@ -13,9 +14,20 @@ class Place {
   /// The place with this [name], or Athens.
   static Place named(String? name) => places.firstWhere((p) => p.name == name, orElse: () => places.first);
 
-  /// Places with a word that starts with [query], whatever the accents.
-  static List<Place> search(String query) {
+  /// The name in English: the usual one, otherwise the Greek one in Latin letters.
+  String get english => _inEnglish[name] ?? toLatin(name);
+
+  /// Places with a word that starts with [query], whatever the accents or,
+  /// in English, the spelling.
+  static List<Place> search(String query, {bool english = false}) {
     final wanted = normalizeGreek(query.trim());
+    if (english && !RegExp('[Α-Ω]').hasMatch(wanted)) {
+      final typed = query.trim().toLowerCase();
+      return placesInEnglish.where((p) {
+        final words = [p.english, for (final w in p.also.split(' ')) _inEnglish[w] ?? ''].join(' ').toLowerCase();
+        return typed.isEmpty || ' $words'.contains(' $typed') || soundsLike('${p.name} ${p.also}', typed);
+      }).toList();
+    }
     return places.where((p) => ' ${normalizeGreek('${p.name} ${p.also}')}'.contains(' $wanted')).toList();
   }
 }
@@ -116,3 +128,58 @@ const List<Place> places = [
   Place('Χανιά', 35.511, 24.029, 'Κρήτη'),
   Place('Χίος', 38.369, 26.137),
 ];
+
+/// Athens first, the rest in English alphabetical order.
+final List<Place> placesInEnglish = [places.first, ...places.skip(1).toList()..sort((a, b) => a.english.compareTo(b.english))];
+
+/// Usual English names, of the places and of the words people may look for.
+const Map<String, String> _inEnglish = {
+  'Αθήνα': 'Athens',
+  'Άγιον Όρος': 'Mount Athos',
+  'Άγιος Νικόλαος': 'Agios Nikolaos',
+  'Αλεξανδρούπολη': 'Alexandroupoli',
+  'Βέροια': 'Veria',
+  'Ζάκυνθος': 'Zakynthos',
+  'Ηράκλειο': 'Heraklion',
+  'Θεσσαλονίκη': 'Thessaloniki',
+  'Ιθάκη': 'Ithaca',
+  'Ιωάννινα': 'Ioannina',
+  'Κέρκυρα': 'Corfu',
+  'Κεφαλονιά': 'Kefalonia',
+  'Κόρινθος': 'Corinth',
+  'Κύθηρα': 'Kythira',
+  'Κως': 'Kos',
+  'Λάρνακα': 'Larnaca',
+  'Λεμεσός': 'Limassol',
+  'Λέσβος': 'Lesbos',
+  'Λευκάδα': 'Lefkada',
+  'Λευκωσία': 'Nicosia',
+  'Μεσολόγγι': 'Messolonghi',
+  'Πάτρα': 'Patras',
+  'Πάφος': 'Paphos',
+  'Ρόδος': 'Rhodes',
+  'Σαντορίνη': 'Santorini',
+  'Σέρρες': 'Serres',
+  'Σητεία': 'Sitia',
+  'Σπάρτη': 'Sparta',
+  'Χαλκίδα': 'Chalkida',
+  'Χανιά': 'Chania',
+  'Χίος': 'Chios',
+  'Τρίπολη': 'Tripoli',
+  'Ύδρα': 'Hydra',
+  'Σύρος': 'Syros',
+  'Εύβοια': 'Euboea Evia',
+  'Κρήτη': 'Crete',
+  'Κύπρος': 'Cyprus',
+  'Κυκλάδες': 'Cyclades',
+  'Δωδεκάνησα': 'Dodecanese',
+  'Σποράδες': 'Sporades',
+  'Αττική': 'Attica',
+  'Πειραιάς': 'Piraeus',
+  'Χαλκιδική': 'Halkidiki',
+  'Θήρα': 'Thera',
+  'Πήλιο': 'Pelion',
+  'Λακωνία': 'Laconia',
+  'Αρκαδία': 'Arcadia',
+  'Άργος': 'Argos',
+};

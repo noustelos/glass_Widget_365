@@ -33,7 +33,7 @@ List<String> namesOf(Map<String, dynamic>? entry) => List<String>.from(entry?['n
 /// large line, otherwise two; «κ.ά.» when there are more.
 String shortNames(Map<String, dynamic>? entry) {
   final names = namesOf(entry);
-  String first(int n) => names.take(n).join(', ') + (names.length > n ? ' κ.ά.' : '');
+  String first(int n) => names.take(n).join(', ') + (names.length > n ? ' ${entry?['more'] ?? 'κ.ά.'}' : '');
   return first(shownNames).length <= 24 ? first(shownNames) : first(2);
 }
 

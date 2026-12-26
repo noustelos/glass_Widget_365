@@ -104,6 +104,24 @@ The bell is hidden on web, where notifications are never delivered. `flutter_loc
 
 Native SwiftUI home-screen widget (`com.orthodoxy365.orthodoxyWidget365.OrthodoxyWidget`) that reads `saint`/`quote` from `UserDefaults(suiteName: "group.orthodoxy365")`. **The Flutter side does not currently write to that app group** (no plugin for it in `pubspec.yaml`), so the widget shows fallback text — wiring this up (e.g. via `home_widget` or a platform channel) is pending App Store work. The `OrthodoxyWidgetLiveActivity` file is unmodified Xcode template code.
 
+## English (in progress, branch `feat/english`, not live)
+
+Opened with `?lang=en` in the address; without it the widget is Greek and does not even download the English data. The approved design is
+`docs/superpowers/specs/2026-12-26-english-widget-design.md`. Everything is in English except the ancient text.
+- `lib/words.dart` holds the words of the screens in both languages: a new word on a screen goes there, never into `main.dart`.
+- `assets/data/en.json` is keyed by the **Greek text** (`saints`, `references`, later `texts` and `links`). Change a Greek title or
+  reference and its key must change too; `test/english_test.dart` fails if one has no English.
+- `lib/english.dart` turns a Greek day into an English one with the same fields (`greek` holds the original).
+- `lib/latin_search.dart`: names are spelled by the passport rule (ELOT 743), not stored. Search compares sounds (Giorgos, Yiorgos) and
+  knows English forms (Nicholas, John). For all 593 shown names it gives first the same day as the Greek search.
+- Titles were checked word by word against two published calendars (the English Wikipedia's «Eastern Orthodox liturgics» pages and
+  orthocal.info). Psalms and Kingdoms are marked (LXX), because English Bibles number them differently.
+- Done: names, search, titles, sources, buttons, calendar, places. To do: 1. the 449 texts (New Testament from the World English Bible, Old
+  Testament from Brenton, the rest from a free translation or our own, marked), for the owner's approval; 2. links to the English
+  Wikipedia; 3. `en.html` of the landing page asks for `?lang=en`; then live, only when whole and approved.
+- Do not run two `flutter test` commands at once: they write to the same `build/unit_test_assets` and one may crash. One command with
+  several files is fine.
+
 ## The quotes (checked 26 December 2026)
 
 Approved by the owner and put live on 26 December 2026. The owner wants the Greek to be exact; clergy are part of the audience.
