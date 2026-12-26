@@ -152,7 +152,11 @@ The owner: the widget is useful because of the name days, and nobody should have
 - Now: 75 of the 288 fixed days with names end in «κ.ά.» (median 3 names in all, at most 17, on 1 September). In the app and on the web
   a tap on the names opens the panel with all of `names`, but nothing on the card says so. The iPhone widget shows them nowhere, and
   a tap on it only opens the app. The forms in `also` (Μάνος, Πάνος, Γιώτα, Μαίρη) are never shown, only found by search.
-- Proposed, not decided: (1) more names on the medium and small widget, all of them where they fit, the feast smaller; (2) a tap on the
+- **Decided by the owner (26 December 2026):** not every name has to be shown (not the 17 of 1 September). On every date the names go by
+  the saint: first those of the main saints of the day, then the secondary ones, the venerable (όσιοι), the confessors and so on. Today
+  the order is the commonest name first, and `names.json` does not say which saint a name belongs to: that has to be added for each
+  day from a published calendar, not from memory. Ask what to do where a very common name belongs to a secondary saint.
+- Proposed, not decided: (1) more names on the medium and small widget, as many as fit well, the feast smaller; (2) a tap on the
   iPhone widget opens that day with every name (`widgetURL`); (3) on the card «και 4 ακόμη» in place of «κ.ά.», so that it is seen to open;
   (4) the everyday forms of `also` in the panel, under the names.
 
