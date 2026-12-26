@@ -75,6 +75,7 @@ class ChurchCalendar {
   final List<Map<String, dynamic>> _movable;
   final Map<String, dynamic> _fixedNames;
   final List<dynamic> _movableNames;
+  final Map<int, Map<String, List<Map<String, dynamic>>>> _namesByYear = {};
 
   ChurchCalendar({required List<dynamic> fixed, required List<dynamic> movable, Map<String, dynamic> names = const {}})
       : _fixed = {
@@ -107,7 +108,7 @@ class ChurchCalendar {
   /// of their own (Great Friday) or are above one (Pascha): the feast leads there.
   Map<String, dynamic> _named(Map<String, dynamic> entry, DateTime date) {
     final String key = dateKey(date);
-    final movable = [for (final n in _movableNames) if (dateKey(_placeOf(n, date.year)) == key) n as Map<String, dynamic>];
+    final movable = _movableNamesIn(date.year)[key] ?? const [];
     final blocks = [if (_fixedNames[_monthDay(date)] case final Map<String, dynamic> fixed) fixed, ...movable]
       ..sort((a, b) => (b['rank'] as int).compareTo(a['rank'] as int));
     return {
@@ -118,6 +119,15 @@ class ChurchCalendar {
           (_priority(entry) >= 100 || movable.every((b) => (b['names'] as List).isEmpty)),
     };
   }
+
+  /// The movable name days of [year] by date, worked out once: [upcoming] asks for them hundreds of times.
+  Map<String, List<Map<String, dynamic>>> _movableNamesIn(int year) => _namesByYear.putIfAbsent(year, () {
+        final Map<String, List<Map<String, dynamic>>> days = {};
+        for (final n in _movableNames) {
+          days.putIfAbsent(dateKey(_placeOf(n as Map<String, dynamic>, year)), () => []).add(n);
+        }
+        return days;
+      });
 
   /// Every feast once, at its next occurrence on or after [from]. Fixed feasts
   /// covered by a movable one are included, so search can still find them.

@@ -11,7 +11,6 @@ import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'church_calendar.dart';
@@ -21,9 +20,9 @@ import 'greek_search.dart';
 import 'host_page.dart';
 import 'look.dart';
 import 'places.dart';
+import 'reminders.dart';
 import 'words.dart';
 
-final FlutterLocalNotificationsPlugin notificationsPlugin = FlutterLocalNotificationsPlugin();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -79,6 +78,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
   
   SharedPreferences? _prefs;
   Set<String> _scheduledDates = {};
+  final Reminders _reminders = Reminders();
+  bool _renewed = false;
 
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -106,7 +107,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
   void initState() {
     super.initState();
     _initPrefs();
-    _initializeNotifications();
+    tz.initializeTimeZones();
     _calculateAstroData();
     loadAllDataSources();
     homeRequest.addListener(_goHome);
@@ -156,15 +157,31 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
       place = Place.named(_prefs!.getString(_placeKey));
     });
     _calculateAstroData();
+    _renewReminders();
   }
 
-  Future<void> _initializeNotifications() async {
-    tz.initializeTimeZones();
-    const AndroidInitializationSettings androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const DarwinInitializationSettings iosSettings = DarwinInitializationSettings();
-    const InitializationSettings settings = InitializationSettings(android: androidSettings, iOS: iosSettings);
-    await notificationsPlugin.initialize(settings);
+  /// Once the days and what is saved are both there: past reminders are forgotten, the coming ones set anew.
+  Future<void> _renewReminders() async {
+    final prefs = _prefs, calendar = _calendar;
+    if (prefs == null || calendar == null || _renewed) return;
+    _renewed = true;
+    final now = widget.clock();
+    final Map<String, String> bodies = {};
+    for (final day in {..._scheduledDates}) {
+      if (day.compareTo(dateKey(now)) < 0) {
+        await prefs.remove(day);
+        _scheduledDates.remove(day);
+      } else if (Reminders.timeFor(DateTime.parse(day)).isAfter(now)) {
+        // The feast the visitor chose, when the day has more than one
+        final all = calendar.upcoming(DateTime.parse(day)).where((e) => e['date'] == day);
+        final feast = all.where((e) => '${e['id']}' == '${prefs.get(day)}').firstOrNull ?? calendar.entryFor(DateTime.parse(day));
+        if (feast != null) bodies[day] = _reminderText(_told(feast)!);
+      }
+    }
+    await _reminders.renew(bodies, title: words.reminder);
   }
+
+  String _reminderText(Map<String, dynamic> feast) => '${words.tomorrow}${feastTitle(feast)}';
 
   /// The day in the language of the widget.
   Map<String, dynamic>? _told(Map<String, dynamic>? entry) => entry == null ? null : _english?.entry(entry) ?? entry;
@@ -257,9 +274,6 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
     }
   }
 
-  /// 09:00 on the day before the feast.
-  static DateTime _reminderTime(DateTime feast) => DateTime(feast.year, feast.month, feast.day - 1, 9);
-
   /// Date of the feast's next occurrence that can still be reminded about,
   /// or null for items that are not feasts (random quotes).
   DateTime? _reminderFeastDate(Map<String, dynamic>? item) {
@@ -269,7 +283,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
     DateTime next(DateTime from) =>
         DateTime.parse(calendar.upcoming(from).firstWhere((e) => e['id'] == item['id'])['date']);
     final feast = next(now);
-    return _reminderTime(feast).isAfter(now) ? feast : next(DateTime(feast.year, feast.month, feast.day + 1));
+    return Reminders.timeFor(feast).isAfter(now) ? feast : next(DateTime(feast.year, feast.month, feast.day + 1));
   }
 
   Future<void> _scheduleReminder(Map<String, dynamic>? item) async {
@@ -278,15 +292,16 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
     final messenger = ScaffoldMessenger.of(context);
     final String key = dateKey(feast);
     if (_scheduledDates.contains(key)) {
+      await _reminders.cancel(key);
       await _prefs?.remove(key);
       if (!mounted) return;
       setState(() { _scheduledDates.remove(key); });
       messenger.showSnackBar(SnackBar(content: Text(words.reminderOff)));
+    } else if (!await _reminders.ask()) {
+      messenger.showSnackBar(SnackBar(content: Text(words.reminderBlocked)));
     } else {
-      await notificationsPlugin.zonedSchedule(int.parse(key.replaceAll('-', '')), words.reminder, "${words.tomorrow}${feastTitle(item!)}", tz.TZDateTime.from(_reminderTime(feast), tz.local),
-        const NotificationDetails(android: AndroidNotificationDetails('saint_channel', 'Reminders', importance: Importance.max, priority: Priority.high), iOS: DarwinNotificationDetails()),
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime, androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle);
-      await _prefs?.setBool(key, true);
+      await _reminders.set(key, title: words.reminder, body: _reminderText(item!));
+      await _prefs?.setString(key, '${item['id']}');
       if (!mounted) return;
       setState(() { _scheduledDates.add(key); });
       final String when = DateFormat('d MMMM yyyy', words.dateLocale).format(feast);
@@ -323,6 +338,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTicker
       _calendar = calendar;
       isLoading = false;
       _showDay();
+      _renewReminders();
       sayReady();
     } catch (e) {
       debugPrint('Feast data failed to load: $e');

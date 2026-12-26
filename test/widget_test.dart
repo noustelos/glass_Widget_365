@@ -298,6 +298,12 @@ void main() {
     expect(call.arguments['scheduledDateTime'], startsWith(at));
     expect((await SharedPreferences.getInstance()).getKeys(), {'2027-10-26'});
     expect(find.textContaining('26 Οκτωβρίου 2027'), findsOneWidget);
+    expect(notificationCalls.where((c) => c.method == 'requestNotificationsPermission'), hasLength(1));
+
+    await tester.tap(find.byIcon(Icons.notifications_active).first);
+    await tester.pumpAndSettle();
+    expect(notificationCalls.singleWhere((c) => c.method == 'cancel').arguments['id'], 20271026);
+    expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
   });
 
   Future<void> openPanel(WidgetTester tester) async {

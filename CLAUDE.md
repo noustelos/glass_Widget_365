@@ -112,7 +112,13 @@ and rarer names, for search only) and `rank` (which names go first when a movabl
 
 ### Reminders
 
-The bell is hidden on web, where notifications are never delivered. `flutter_local_notifications` + `timezone` schedule a notification at 09:00 the day before a feast. Scheduled state is persisted in `SharedPreferences`: every key that looks like a date with the real year, e.g. `2027-10-26`, is a scheduled reminder (`_reminderKey` in `_initPrefs`). The only other key is `place`, the chosen place for the sun times.
+The bell is hidden on web, where notifications are never delivered. `lib/reminders.dart` sets a notification for 09:00, on the phone's own clock,
+on the day before a feast. Each one set is a key in `SharedPreferences`: the feast's date with the real year, e.g. `2027-10-26`, holding the `id` of
+the entry. The only other key is `place`, the chosen place for the sun times.
+- The phone's permission question comes with the first bell, never at opening. If the visitor refuses, nothing is saved and `words.reminderBlocked` says where to allow it.
+- At every opening `_renewReminders` forgets the past ones and sets the coming ones anew (another time zone, a phone restored from a backup).
+- `ChurchCalendar.upcoming` runs each time a day with a bell is drawn, and dates in local time are slow on the iPhone (57 ms per 1000 in the
+  simulator, against 0.1 for UTC). So the movable name days are worked out once per year: from 900 to 75 ms.
 
 ### iOS WidgetKit extension (`ios/OrthodoxyWidget/`)
 
@@ -154,8 +160,9 @@ All sizes are drawn here: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (the
 Code: iPhone medium, small and lock screen are written on branch `feat/ios-widget`. On 26 December 2026 they were built with Xcode 27.3
 and seen in the simulator (iPhone 17, iOS 27.3), all three sizes, also on Pascha, Great Friday, 29 February and the days with the
 smallest text: everything fits, and the day changes by itself.
-- The extension was built alone, in a copy, inside a small host app. **Not tried yet: the whole Flutter app with Xcode 27** (Flutter
-  3.24.5 may not support it; CocoaPods is not installed), a real iPhone, other phone sizes.
+- The extension was built alone, in a copy, inside a small host app. The whole
+  Flutter app was then built too, without CocoaPods (`flutter assemble`, the plugins compiled by hand); it opens only if marked as built with the
+  iOS 18 SDK (see «App Store blockers»). Not tried yet: the usual `flutter build ipa`, a real iPhone, other phone sizes.
 - Seen in the simulator on 26 December 2026: the light and dark look, medium and small; the small one also on the clear and tinted home screens.
   After a new build the lock screen may show the old picture for some seconds.
 - iOS drops the matrix of a font in a widget, so the quote is slanted with `transformEffect`. The check on the Mac does not show such things.
@@ -236,10 +243,13 @@ Approved by the owner and put live on 26 December 2026. The owner wants the Gree
 
 Agreed with the owner (July 2026) — do these when asked, roughly in this order:
 
-### 1. Reminder/notification bugs (`lib/main.dart`, `_scheduleReminder`)
-- Cancelling a reminder only removes the SharedPreferences key; `notificationsPlugin.cancel()` is never called, so the notification still fires. The ID is stable: the feast date as `yyyymmdd`.
-- `tz.local` is never set from the device timezone (`tz.setLocalLocation` missing, e.g. via `flutter_timezone`) — scheduled times are effectively UTC, so "09:00" fires at 11:00–12:00 in Greece.
-- No notification permission is ever requested (Android 13+ `POST_NOTIFICATIONS` runtime request; iOS request on first use). `AndroidScheduleMode.exactAllowWhileIdle` needs an exact-alarm permission, and the AndroidManifest currently declares **no permissions at all**. Reminders are also lost on device reboot (`RECEIVE_BOOT_COMPLETED` rescheduling not set up).
+### 1. Reminders: done for the iPhone (26 December 2026, on branch `feat/ios-widget`), Android written but never run
+- Seen in the simulator (iPhone 17, iOS 27.3): the question at the first bell, refusing, allowing, a reminder arriving on the lock screen and with the app
+  open, a second tap that really removes it, and renewal at opening. Not tried: a real iPhone.
+- What was wrong: a second tap did not cancel the notification; the question came at opening and «αποθηκεύτηκε» was said even after a refusal; on
+  Android nothing could ever arrive. An older note here said that the hour was wrong too: it was not.
+- Android: permission, receivers (also after a restart), desugaring and `proguard-rules.pro` follow the plugin's instructions. No Android SDK, so it was not even
+  built. Android Gradle plugin 7.3.0 with Gradle 8.10.2 probably do not work together: check first.
 
 ### 2. Play Store blockers (`android/`)
 - Release builds are signed with **debug keys** (see TODO in `android/app/build.gradle`) — needs a keystore + `key.properties`.
@@ -247,6 +257,8 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 - `android:label` is `orthodoxy_widget_365` (raw package name) and the launcher icon is the Flutter default — set a proper Greek app name and icons.
 
 ### 3. App Store blockers (`ios/`)
+- **Built with Xcode 27, the app closes as soon as it opens on iOS 27** (seen 26 December 2026): iOS stops an app that does not use the UIScene life cycle,
+  and Flutter 3.24.5 does not. Needs a scene delegate or a newer Flutter (then see the pin for the web above). The widget extension is not affected.
 - The app icon is still Flutter's own logo, all sizes (seen 26 December 2026), and the name under it would be «Orthodoxy Widget 365»: both need the owner's choice.
 - No `PrivacyInfo.xcprivacy` privacy manifest — required, especially since shared_preferences/UserDefaults is a required-reason API.
 
