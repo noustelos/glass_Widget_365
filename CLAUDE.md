@@ -2,6 +2,17 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Paused until about March-April 2027 (the owner, 26 December 2026)
+
+The web widget is live and finished. The apps are paused: do not go on with them, nor remind the owner of them, until the owner brings them up. The idea
+then is to pay the stores' fees and try them for a year.
+- All the app work is on branch `feat/ios-widget`, not on `main`. It also changes `lib/`, so merging it into `main` puts a new web widget live: look at it first.
+- The iPhone app opens and works in the simulator, with its icon, name, widgets and reminders. Android was never built.
+- To do when it starts again, in this order: (1) see what changed in Xcode, iOS and the stores' rules since December 2026; (2) the owner decides whether the app shows
+  which of the phone's contacts celebrate, as nearly every similar app does (ours does not); (3) the privacy manifest; (4) CocoaPods (ask before downloading) and the
+  usual `flutter build ipa`; (5) a real iPhone and an iPad; (6) submission. Details in «Pending work» below.
+- Nothing has to be done by hand in between: the feasts of every year are computed.
+
 ## What this is
 
 "Orthodoxy 365" — a Greek Orthodox daily-saint / daily-quote glassmorphic widget. One Flutter codebase serves three targets:
