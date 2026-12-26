@@ -19,6 +19,7 @@ import 'date_dialog.dart';
 import 'english.dart';
 import 'greek_search.dart';
 import 'host_page.dart';
+import 'look.dart';
 import 'places.dart';
 import 'words.dart';
 
@@ -65,7 +66,7 @@ class OrthodoxyHomePage extends StatefulWidget {
   State<OrthodoxyHomePage> createState() => _OrthodoxyHomePageState();
 }
 
-class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
+class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> with SingleTickerProviderStateMixin {
   Map<String, dynamic>? todayData;
   Map<String, dynamic>? tomorrowData;
   Map<String, dynamic>? selectedResult; 
@@ -95,6 +96,10 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   late List<Place> placeResults = _allPlaces;
   static const String _placeKey = 'place';
   static final RegExp _reminderKey = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+  /// 0 for the dark look, 1 for the light one; it moves when the page around the widget asks.
+  late final AnimationController _day = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200), value: lightLook.value ? 1 : 0)..addListener(() => setState(() {}));
+  Look get look => Look(_day.value);
+  // The calendar is wine red in both looks
   final Color primaryGold = const Color(0xFFD4AF37), lightGold = const Color(0xFFF7E29F);
 
   @override
@@ -105,6 +110,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     _calculateAstroData();
     loadAllDataSources();
     homeRequest.addListener(_goHome);
+    lightLook.addListener(_changeLook);
     // A page or app left open past midnight moves to the new day
     _dayTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (dateKey(widget.clock()) != _shownDay) _showDay();
@@ -115,9 +121,16 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   void dispose() {
     _dayTimer.cancel();
     homeRequest.removeListener(_goHome);
+    lightLook.removeListener(_changeLook);
+    _day.dispose();
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _changeLook() {
+    final double end = lightLook.value ? 1 : 0;
+    if (MediaQuery.of(context).disableAnimations) { _day.value = end; } else { _day.animateTo(end, curve: Curves.easeInOut); }
   }
 
   /// Back to the card as it first opens; only the chosen place is kept.
@@ -188,11 +201,6 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     _setPicking(false);
     _prefs?.setString(_placeKey, chosen.name);
   }
-
-  List<Shadow> get laserEngravedShadows => [
-    Shadow(color: Colors.white.withOpacity(0.2), offset: const Offset(0, 0.5), blurRadius: 0.5),
-    Shadow(color: Colors.black.withOpacity(0.6), offset: const Offset(0, -1.0), blurRadius: 1.0),
-  ];
 
   void _advancedSearch(String query) {
     setState(() { selectedResult = null; searchResultsList = words.isEnglish ? English.search(upcomingFeasts, query) : searchSaints(upcomingFeasts, query); });
@@ -315,6 +323,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       _calendar = calendar;
       isLoading = false;
       _showDay();
+      sayReady();
     } catch (e) {
       debugPrint('Feast data failed to load: $e');
       if (mounted) setState(() => isLoading = false);
@@ -427,43 +436,43 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   static final ButtonStyle _rowButton = IconButton.styleFrom(minimumSize: const Size(40, 40), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap);
 
   Widget _buildMainCard(double w, double h, double radius) {
-    if (isLoading) return Center(child: CircularProgressIndicator(color: primaryGold));
+    if (isLoading) return Center(child: CircularProgressIndicator(color: look.gold));
     bool isMajorHoliday = tomorrowData != null && (tomorrowData!['priority'] ?? 0) >= 100;
     bool isUserReminder = tomorrowData != null && _scheduledDates.contains(tomorrowData!['date'].toString());
     // On a narrow card the line about tomorrow leaves room for one line of names
     final bool tight = (isMajorHoliday || isUserReminder) && w < 340;
 
     return GlassWidget(
-      width: w, height: h, radius: radius, 
+      look: look, width: w, height: h, radius: radius, 
       child: Column(children: [
         if (tomorrowData != null && (isMajorHoliday || isUserReminder))
           Container(
             margin: const EdgeInsets.symmetric(vertical: 6),
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
             decoration: BoxDecoration(
-              color: isUserReminder ? Colors.redAccent.withOpacity(0.15) : primaryGold.withOpacity(0.15),
+              color: isUserReminder ? Colors.redAccent.withOpacity(0.15) : look.gold.withOpacity(0.15),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: isUserReminder ? Colors.redAccent.withOpacity(0.3) : primaryGold.withOpacity(0.3), width: 0.5),
+              border: Border.all(color: isUserReminder ? Colors.redAccent.withOpacity(0.3) : look.gold.withOpacity(0.3), width: 0.5),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(isUserReminder ? Icons.alarm_on : Icons.notification_important_rounded, color: isUserReminder ? Colors.redAccent : primaryGold, size: 14),
+              Icon(isUserReminder ? Icons.alarm_on : Icons.notification_important_rounded, color: isUserReminder ? Colors.redAccent : look.gold, size: 14),
               const SizedBox(width: 6),
-              Flexible(child: Text("${words.tomorrow}${feastTitle(tomorrowData!, length: oneLine)}", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isUserReminder ? Colors.white70 : lightGold, fontSize: 11, fontWeight: FontWeight.bold))),
+              Flexible(child: Text("${words.tomorrow}${feastTitle(tomorrowData!, length: oneLine)}", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isUserReminder ? look.on(Colors.white70) : look.quote, fontSize: 11, fontWeight: FontWeight.bold))),
             ]),
           ),
-        Text(todayData?['display_date'] ?? "", style: TextStyle(color: primaryGold, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.4, shadows: laserEngravedShadows)),
+        Text(todayData?['display_date'] ?? "", style: TextStyle(color: look.gold, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.4, shadows: look.engraved)),
         const SizedBox(height: 5),
         // 5️⃣ OPTICAL TYPOGRAPHY SCALING (who celebrates); a tap opens the panel with every name
         GestureDetector(
           onTap: () => setState(() { selectedResult = todayData; isPickingPlace = false; isMicroDrawerOpen = false; isMacroDrawerOpen = true; }),
-          child: _buildTitle(todayData, w * 0.072, w * 0.042, shortNames(todayData, length: tight ? oneLine : shownLength), oneRow: tight, countLeft: true, shadows: laserEngravedShadows)),
-        Divider(color: primaryGold.withOpacity(0.3), thickness: 0.5, indent: 60, endIndent: 60),
+          child: _buildTitle(todayData, w * 0.072, w * 0.042, shortNames(todayData, length: tight ? oneLine : shownLength), oneRow: tight, countLeft: true, shadows: look.engraved)),
+        Divider(color: look.gold.withOpacity(0.3), thickness: 0.5, indent: 60, endIndent: 60),
         // 5️⃣ OPTICAL TYPOGRAPHY SCALING (Quote) — shrinks only when the space left is too small
-        Expanded(key: const ValueKey('quote'), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: w * 0.88, child: Text(_shownText(todayData, showModernMain), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: w * 0.05, fontStyle: FontStyle.italic, color: lightGold, height: 1.2, shadows: laserEngravedShadows)))))),
+        Expanded(key: const ValueKey('quote'), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: w * 0.88, child: Text(_shownText(todayData, showModernMain), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: w * 0.05, fontStyle: FontStyle.italic, color: look.quote, height: 1.2, shadows: look.engraved)))))),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          if ((todayData?['wiki_url'] ?? '').isNotEmpty) IconButton(style: _cardButton, icon: Icon(Icons.info_outline, semanticLabel: words.life, color: Colors.white38, size: 18), onPressed: () => _launchURL(todayData?['wiki_url']))
+          if ((todayData?['wiki_url'] ?? '').isNotEmpty) IconButton(style: _cardButton, icon: Icon(Icons.info_outline, semanticLabel: words.life, color: look.on(Colors.white38), size: 18), onPressed: () => _launchURL(todayData?['wiki_url']))
           else const SizedBox(width: 48),
-          Flexible(child: Text(todayData?['reference'] ?? "", textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white38, fontSize: 11))),
+          Flexible(child: Text(todayData?['reference'] ?? "", textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: look.on(Colors.white38), fontSize: 11))),
           // 7️⃣ ANIMATED ICON POLISH
           IconButton(
             style: _cardButton,
@@ -475,7 +484,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
                 isMicroDrawerOpen ? Icons.keyboard_arrow_up : Icons.menu,
                 key: ValueKey(isMicroDrawerOpen),
                 semanticLabel: isMicroDrawerOpen ? words.closeMenu : words.menu,
-                color: Colors.white70,
+                color: look.on(Colors.white70),
                 size: 20,
               ),
             ),
@@ -488,12 +497,12 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   Widget _buildMicroDrawer(double w, double radius) {
     // 4️⃣ PROPORTIONAL MICRO DRAWER HEIGHT
     return GlassWidget(
-      height: w * 0.18, width: w, radius: radius, isLight: true, 
+      look: look, height: w * 0.18, width: w, radius: radius, isLight: true, 
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
         _buildCustomSwitch(showModernMain, (v) => setState(() => showModernMain = v)),
-        IconButton(icon: Icon(Icons.share, semanticLabel: words.share, color: Colors.white70, size: 20), onPressed: () => Share.share(_textToSend(todayData, showModernMain))),
-        IconButton(icon: Icon(Icons.copy, semanticLabel: words.copy, color: Colors.white70, size: 20), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(todayData, showModernMain)))),
-        IconButton(icon: Icon(Icons.grid_view_rounded, semanticLabel: words.searchAndCalendar, color: Colors.white, size: 22), onPressed: () => setState(() { isMicroDrawerOpen = false; isMacroDrawerOpen = true; })),
+        IconButton(icon: Icon(Icons.share, semanticLabel: words.share, color: look.on(Colors.white70), size: 20), onPressed: () => Share.share(_textToSend(todayData, showModernMain))),
+        IconButton(icon: Icon(Icons.copy, semanticLabel: words.copy, color: look.on(Colors.white70), size: 20), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(todayData, showModernMain)))),
+        IconButton(icon: Icon(Icons.grid_view_rounded, semanticLabel: words.searchAndCalendar, color: look.on(Colors.white), size: 22), onPressed: () => setState(() { isMicroDrawerOpen = false; isMacroDrawerOpen = true; })),
       ])
     );
   }
@@ -505,32 +514,32 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       AnimatedPositioned(duration: const Duration(milliseconds: 600), curve: Curves.easeOutQuart, top: topPos, left: 0, right: 0,
         child: IgnorePointer(ignoring: !isMacroDrawerOpen, child: AnimatedOpacity(duration: const Duration(milliseconds: 400), opacity: isMacroDrawerOpen ? 1.0 : 0.0,
           child: GlassWidget(
-            width: w, height: h, radius: radius, 
+            look: look, width: w, height: h, radius: radius, 
             child: Column(children: [
-              Text(formattedDate, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+              Text(formattedDate, style: TextStyle(color: look.on(Colors.white54), fontSize: 12)),
               const SizedBox(height: 5),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.wb_sunny_outlined, color: primaryGold, size: 14), const SizedBox(width: 4),
-                Text(sunrise, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                Icon(Icons.wb_sunny_outlined, color: look.gold, size: 14), const SizedBox(width: 4),
+                Text(sunrise, style: TextStyle(color: look.on(Colors.white), fontSize: 13, fontWeight: FontWeight.bold)),
                 const SizedBox(width: 15), Text(moonIcon, style: const TextStyle(fontSize: 16)),
-                const SizedBox(width: 15), Text(sunset, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 15), Text(sunset, style: TextStyle(color: look.on(Colors.white), fontSize: 13, fontWeight: FontWeight.bold)),
               ]),
               _buildPlaceButton(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                IconButton(icon: Icon(Icons.calendar_month, semanticLabel: words.calendar, color: Colors.white, size: 22), onPressed: () => _selectDate(context)),
-                IconButton(icon: Icon(Icons.close, semanticLabel: words.close, color: Colors.white70, size: 18), onPressed: () => setState(() { isMacroDrawerOpen = false; isPickingPlace = false; })),
-                TextButton.icon(onPressed: _getNewRandomQuote, icon: Icon(Icons.auto_awesome, color: primaryGold, size: 18), label: Text(words.another, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold))),
+                IconButton(icon: Icon(Icons.calendar_month, semanticLabel: words.calendar, color: look.on(Colors.white), size: 22), onPressed: () => _selectDate(context)),
+                IconButton(icon: Icon(Icons.close, semanticLabel: words.close, color: look.on(Colors.white70), size: 18), onPressed: () => setState(() { isMacroDrawerOpen = false; isPickingPlace = false; })),
+                TextButton.icon(onPressed: _getNewRandomQuote, icon: Icon(Icons.auto_awesome, color: look.gold, size: 18), label: Text(words.another, style: TextStyle(color: look.on(Colors.white), fontSize: 14, fontWeight: FontWeight.bold))),
               ]),
               if (isPickingPlace) Expanded(child: _buildPlaceList()) else ...[
-              Container(margin: const EdgeInsets.symmetric(vertical: 8), height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: primaryGold.withOpacity(0.8), width: 1.5)),
-                child: TextField(controller: _searchController, style: const TextStyle(color: Colors.white, fontSize: 14), onChanged: _advancedSearch,
-                  decoration: InputDecoration(hintText: words.search, hintStyle: const TextStyle(color: Colors.white38), prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
-              const Divider(color: Colors.white24, height: 1),
+              Container(margin: const EdgeInsets.symmetric(vertical: 8), height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: look.gold.withOpacity(0.8), width: 1.5)),
+                child: TextField(controller: _searchController, style: TextStyle(color: look.on(Colors.white), fontSize: 14), onChanged: _advancedSearch,
+                  decoration: InputDecoration(hintText: words.search, hintStyle: TextStyle(color: look.on(Colors.white38)), prefixIcon: Icon(Icons.search, color: look.on(Colors.white38), size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
+              Divider(color: look.line(Colors.white24), height: 1),
               Expanded(child: (selectedResult == null && searchResultsList.isEmpty) ? Center(child: _searchController.text.trim().isEmpty
-                ? Text(words.searchHint, style: const TextStyle(color: Colors.white24, fontSize: 13))
-                : Text(words.notFound, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 13))) : (selectedResult != null) ? _buildSelectionView() : _buildSearchResultsList()),
+                ? Text(words.searchHint, style: TextStyle(color: look.on(Colors.white24), fontSize: 13))
+                : Text(words.notFound, textAlign: TextAlign.center, style: TextStyle(color: look.on(Colors.white54), fontSize: 13))) : (selectedResult != null) ? _buildSelectionView() : _buildSearchResultsList()),
               ],
-              TextButton(onPressed: () => _launchURL(words.site), style: TextButton.styleFrom(minimumSize: const Size(48, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: Text("365orthodoxy.com", style: TextStyle(color: const Color(0xFFC5A059).withOpacity(0.7), fontSize: 11, letterSpacing: 1.1))),
+              TextButton(onPressed: () => _launchURL(words.site), style: TextButton.styleFrom(minimumSize: const Size(48, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: Text("365orthodoxy.com", style: TextStyle(color: look.site, fontSize: 11, letterSpacing: 1.1))),
             ])
           )))),
     ]);
@@ -540,7 +549,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   Widget _buildPlaceButton() {
     return TextButton(
       onPressed: () => _setPicking(!isPickingPlace),
-      style: TextButton.styleFrom(foregroundColor: lightGold, minimumSize: const Size(48, 36), padding: const EdgeInsets.symmetric(horizontal: 12), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      style: TextButton.styleFrom(foregroundColor: look.quote, minimumSize: const Size(48, 36), padding: const EdgeInsets.symmetric(horizontal: 12), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.place_outlined, size: 15), const SizedBox(width: 4),
         Text(words.isEnglish ? place.english : place.name, style: const TextStyle(fontFamily: 'GFSDidot', fontSize: 14, fontWeight: FontWeight.bold)),
@@ -551,34 +560,34 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
 
   Widget _buildPlaceList() {
     return Column(children: [
-      Container(margin: const EdgeInsets.symmetric(vertical: 8), height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: primaryGold.withOpacity(0.8), width: 1.5)),
-        child: TextField(key: const ValueKey('place'), style: const TextStyle(color: Colors.white, fontSize: 14), onChanged: (query) => setState(() => placeResults = Place.search(query, english: words.isEnglish)),
-          decoration: InputDecoration(hintText: words.place, hintStyle: const TextStyle(color: Colors.white38), prefixIcon: const Icon(Icons.place_outlined, color: Colors.white38, size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
-      const Divider(color: Colors.white24, height: 1),
+      Container(margin: const EdgeInsets.symmetric(vertical: 8), height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: look.gold.withOpacity(0.8), width: 1.5)),
+        child: TextField(key: const ValueKey('place'), style: TextStyle(color: look.on(Colors.white), fontSize: 14), onChanged: (query) => setState(() => placeResults = Place.search(query, english: words.isEnglish)),
+          decoration: InputDecoration(hintText: words.place, hintStyle: TextStyle(color: look.on(Colors.white38)), prefixIcon: Icon(Icons.place_outlined, color: look.on(Colors.white38), size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
+      Divider(color: look.line(Colors.white24), height: 1),
       Expanded(child: placeResults.isEmpty
-        ? Center(child: Text(words.noPlace, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 13)))
+        ? Center(child: Text(words.noPlace, textAlign: TextAlign.center, style: TextStyle(color: look.on(Colors.white54), fontSize: 13)))
         : ListView.separated(padding: EdgeInsets.zero, itemCount: placeResults.length,
-            separatorBuilder: (context, index) => const Divider(color: Colors.white12, height: 1),
+            separatorBuilder: (context, index) => Divider(color: look.line(Colors.white12), height: 1),
             itemBuilder: (context, index) {
               final item = placeResults[index];
               final chosen = item == place;
               return ListTile(dense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 8), onTap: () => _choosePlace(item),
-                title: Text(words.isEnglish ? item.english : item.name, style: TextStyle(color: chosen ? lightGold : Colors.white, fontSize: 16, fontWeight: chosen ? FontWeight.bold : FontWeight.normal)),
-                trailing: chosen ? Icon(Icons.check, color: primaryGold, size: 18) : null);
+                title: Text(words.isEnglish ? item.english : item.name, style: TextStyle(color: chosen ? look.quote : look.on(Colors.white), fontSize: 16, fontWeight: chosen ? FontWeight.bold : FontWeight.normal)),
+                trailing: chosen ? Icon(Icons.check, color: look.gold, size: 18) : null);
             })),
     ]);
   }
 
   Widget _buildSearchResultsList() {
     return ListView.separated(controller: _scrollController, padding: const EdgeInsets.only(top: 10), itemCount: searchResultsList.length,
-      separatorBuilder: (context, index) => const Divider(color: Colors.white12, height: 1),
+      separatorBuilder: (context, index) => Divider(color: look.line(Colors.white12), height: 1),
       itemBuilder: (context, index) {
         final item = searchResultsList[index];
         return ListTile(dense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 8), title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(item['display_date'], style: TextStyle(color: primaryGold.withOpacity(0.8), fontSize: 10, fontWeight: FontWeight.bold)),
+            Text(item['display_date'], style: TextStyle(color: look.gold.withOpacity(0.8), fontSize: 10, fontWeight: FontWeight.bold)),
             const Spacer(),
-            _buildReminderButton(item, Colors.white38),
+            _buildReminderButton(item, look.on(Colors.white38)),
           ]),
           _buildTitle(item, 16, 12, shortNames(item), align: TextAlign.start),
         ]), onTap: () => setState(() { selectedResult = Map.from(item); }));
@@ -592,11 +601,11 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     final int left = countLeft ? namesLeft(item, names) : 0;
     // Names, then how many more a tap shows: small, gold and underlined, so that it is seen to open
     Text who(String text, TextStyle style) => Text.rich(TextSpan(text: left > 0 ? '$text ' : text, children: [
-      if (left > 0) TextSpan(text: words.more(left), style: TextStyle(color: lightGold, fontSize: small, fontWeight: FontWeight.normal, decoration: TextDecoration.underline, decorationColor: primaryGold)),
+      if (left > 0) TextSpan(text: words.more(left), style: TextStyle(color: look.quote, fontSize: small, fontWeight: FontWeight.normal, decoration: TextDecoration.underline, decorationColor: look.gold)),
     ]), textAlign: align, style: style);
-    final titleStyle = TextStyle(fontSize: lead ? large : large * 0.8, color: Colors.white, fontWeight: FontWeight.bold, height: 1.15, shadows: shadows);
+    final titleStyle = TextStyle(fontSize: lead ? large : large * 0.8, color: look.on(Colors.white), fontWeight: FontWeight.bold, height: 1.15, shadows: shadows);
     final title = lead ? who(wrap || oneRow ? names : inTwoLines(names), titleStyle) : Text(saint, textAlign: align, style: titleStyle);
-    final underStyle = TextStyle(fontSize: small, color: Colors.white70, height: 1.15, shadows: shadows);
+    final underStyle = TextStyle(fontSize: small, color: look.on(Colors.white70), height: 1.15, shadows: shadows);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: align == TextAlign.center ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
       if (lead && !wrap) FittedBox(fit: BoxFit.scaleDown, child: title) else title,
       if (names.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: lead ? Text(saint, textAlign: align, style: underStyle) : who(names, underStyle)),
@@ -609,26 +618,26 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     return Column(children: [
       Expanded(child: SingleChildScrollView(padding: const EdgeInsets.only(top: 10), child: Column(children: [
       // With the year: the calendar opens any from 2024 to four years ahead. Random quotes have no date.
-      SelectableText(selectedResult!['display_date'] == null ? "" : "${selectedResult!['display_date']} ${(selectedResult!['date'] as String).substring(0, 4)}", textAlign: TextAlign.center, style: TextStyle(color: primaryGold, fontSize: 11, fontWeight: FontWeight.bold)),
+      SelectableText(selectedResult!['display_date'] == null ? "" : "${selectedResult!['display_date']} ${(selectedResult!['date'] as String).substring(0, 4)}", textAlign: TextAlign.center, style: TextStyle(color: look.gold, fontSize: 11, fontWeight: FontWeight.bold)),
       _buildTitle(selectedResult, names.length > 34 ? 17 : 21, 14, names, wrap: true),
-      Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5), child: Text(_shownText(selectedResult, showModernSearch), textAlign: TextAlign.center, style: TextStyle(color: lightGold, fontStyle: FontStyle.italic, fontSize: 18, height: 1.2))),
-      if (selectedResult!['reference'] != null) Text(selectedResult!['reference'], style: const TextStyle(color: Colors.white38, fontSize: 11), textAlign: TextAlign.center),
+      Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5), child: Text(_shownText(selectedResult, showModernSearch), textAlign: TextAlign.center, style: TextStyle(color: look.quote, fontStyle: FontStyle.italic, fontSize: 18, height: 1.2))),
+      if (selectedResult!['reference'] != null) Text(selectedResult!['reference'], style: TextStyle(color: look.on(Colors.white38), fontSize: 11), textAlign: TextAlign.center),
       ]))),
       const SizedBox(height: 4),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         _buildCustomSwitch(showModernSearch, (v) => setState(() => showModernSearch = v), label: words.translation, withBorder: true),
         const SizedBox(width: 8),
-        _buildReminderButton(selectedResult, Colors.white70),
-        IconButton(style: _rowButton, icon: Icon(Icons.copy, semanticLabel: words.copy, color: Colors.white70, size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(selectedResult, showModernSearch)))),
-        IconButton(style: _rowButton, icon: Icon(Icons.share, semanticLabel: words.share, color: Colors.white70, size: 18), onPressed: () => Share.share(_textToSend(selectedResult, showModernSearch))),
+        _buildReminderButton(selectedResult, look.on(Colors.white70)),
+        IconButton(style: _rowButton, icon: Icon(Icons.copy, semanticLabel: words.copy, color: look.on(Colors.white70), size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: _textToSend(selectedResult, showModernSearch)))),
+        IconButton(style: _rowButton, icon: Icon(Icons.share, semanticLabel: words.share, color: look.on(Colors.white70), size: 18), onPressed: () => Share.share(_textToSend(selectedResult, showModernSearch))),
       ]),
     ]);
   }
 
   Widget _buildCustomSwitch(bool value, Function(bool) onChanged, {String? label, bool withBorder = false}) {
     return Semantics(label: label == null ? words.translation : null, toggled: value, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onChanged(!value), child: SizedBox(height: 40, child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-      if (label != null) Padding(padding: const EdgeInsets.only(right: 8), child: Text(label, style: const TextStyle(color: Colors.white70, fontSize: 14))),
-      Container(width: 48, height: 26, padding: const EdgeInsets.all(3), decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: withBorder ? primaryGold.withOpacity(0.6) : Colors.white30, width: 1.5), color: value ? Colors.white.withOpacity(0.15) : Colors.black38),
+      if (label != null) Padding(padding: const EdgeInsets.only(right: 8), child: Text(label, style: TextStyle(color: look.on(Colors.white70), fontSize: 14))),
+      Container(width: 48, height: 26, padding: const EdgeInsets.all(3), decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: withBorder ? look.gold.withOpacity(0.6) : look.line(Colors.white30), width: 1.5), color: look.track(value)),
         child: AnimatedAlign(duration: const Duration(milliseconds: 250), curve: Curves.easeInOut, alignment: value ? Alignment.centerRight : Alignment.centerLeft,
           child: Container(width: 18, height: 18, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white)))),
     ]))));
@@ -636,8 +645,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
 }
 
 class GlassWidget extends StatelessWidget {
-  final Widget child; final double width, height, radius; final bool isLight;
-  const GlassWidget({super.key, required this.child, required this.width, required this.height, this.radius = 28, this.isLight = false});
+  final Widget child; final double width, height, radius; final bool isLight; final Look look;
+  const GlassWidget({super.key, required this.child, required this.width, required this.height, this.radius = 28, this.isLight = false, this.look = const Look(0)});
   @override
   Widget build(BuildContext context) {
     final double horizontalPadding = width * 0.06;
@@ -651,7 +660,7 @@ class GlassWidget extends StatelessWidget {
         // 3️⃣ REFINED SHADOW PHYSICS (Grounded depth)
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isLight ? 0.18 : 0.28),
+            color: look.shadow(isLight ? 0.18 : 0.28),
             blurRadius: width * 0.10,
             spreadRadius: -width * 0.02,
             offset: Offset(0, width * 0.06),
@@ -663,7 +672,7 @@ class GlassWidget extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
           child: Container(
-            color: Colors.white.withOpacity(isLight ? 0.14 : 0.045),
+            color: isLight ? look.glassLow : look.glass,
             child: Stack(
               children: [
                 if (!isLight)
@@ -675,7 +684,7 @@ class GlassWidget extends StatelessWidget {
                           gradient: LinearGradient(
                             begin: Alignment.topLeft, end: Alignment.bottomRight,
                             stops: const [0.0, 0.3, 0.7, 1.0],
-                            colors: [Colors.white.withOpacity(0.18), Colors.transparent, Colors.transparent, Colors.black.withOpacity(0.08)],
+                            colors: [Colors.white.withOpacity(0.18), look.clear, look.clear, look.shade(0.08)],
                           ),
                         ),
                       ),
@@ -688,11 +697,11 @@ class GlassWidget extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(radius),
                         // 2️⃣ PROPORTIONAL BORDER THICKNESS
-                        border: Border.all(color: Colors.white.withOpacity(isLight ? 0.25 : 0.15), width: width * 0.0035),
+                        border: Border.all(color: look.edge(isLight ? 0.25 : 0.15), width: width * 0.0035),
                         gradient: LinearGradient(
                           begin: Alignment.topCenter, end: Alignment.bottomCenter,
                           stops: const [0.0, 0.15, 0.6, 1.0],
-                          colors: [Colors.white.withOpacity(isLight ? 0.35 : 0.25), Colors.white.withOpacity(isLight ? 0.12 : 0.08), Colors.transparent, Colors.black.withOpacity(0.06)],
+                          colors: [Colors.white.withOpacity(isLight ? 0.35 : 0.25), Colors.white.withOpacity(isLight ? 0.12 : 0.08), look.clear, look.shade(0.06)],
                         ),
                       ),
                     ),

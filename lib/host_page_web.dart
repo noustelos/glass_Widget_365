@@ -21,3 +21,9 @@ void onHostMessage(void Function(String message) handle) {
     }).toJS,
   );
 }
+
+@JS('window.parent.postMessage')
+external void _postToParent(String message, String targetOrigin);
+
+/// Any page may embed the widget and the message says nothing private, so it goes to whichever is there.
+void tellHostPage(String message) => _postToParent(message, '*');
