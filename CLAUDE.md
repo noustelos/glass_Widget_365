@@ -60,11 +60,23 @@ The UI lives in `lib/main.dart`. Pure-Dart files hold the logic: `lib/church_cal
 
 The month files hold **fixed feasts only**; the year in `date` is ignored. `movable.json` holds the Easter cycle: either `pascha_offset` (days from Pascha), or `fixed_date` + `transfer_from` + `transfer_offset` + `transferred_saint` for St George and St Mark, who move to Bright Monday / Tuesday when Pascha falls on or after `transfer_from`. `ChurchCalendar.entryFor(date)` picks what a day shows (movable before fixed; higher `priority` between movables) and `upcoming(from)` gives every feast at its next occurrence, for search and reminders. No yearly data update is needed.
 
+`names.json` says **who celebrates** (added 26 December 2026; the owner: the page asks «Ποιος γιορτάζει σήμερα;», so the answer must be
+names, with the feast smaller under them). `fixed` by month and day, `movable` by `pascha_offset`, by the moved days of St George and
+St Mark, or by `sunday_from` (Sunday of the Forefathers). Each has `names` (shown, everyday forms, commonest first), `also` (other forms
+and rarer names, for search only) and `rank` (which names go first when a movable and a fixed name day meet).
+- A name is there only if at least two of three published name-day lists have it on that day: github.com/pasiopou/grecal (MIT, also the
+  source of `rank`), alexstyl/Greek-namedays (Unlicense), stavros-melidoniotis/greek-namedays. `tool/namedays/shown.txt` is our own
+  choice and order of the shown names. No name from memory: check any new one the same way.
+- 288 fixed days have names. The rest have none in the lists, and show the feast alone.
+- `ChurchCalendar` adds `names`, `also` and `feast_first` to each entry. `feast_first`: on Pascha, Great Week and the other great days of
+  the Easter cycle the feast stays large and the names go under it.
+- The card shows two names, or three when short, and «κ.ά.» when there are more; a tap on them opens the panel with all of them.
+
 `assets/official_data_2026.rtf` is the source document the JSON was derived from.
 
 ### Search (Greek-specific)
 
-`normalizeGreek` strips polytonic and monotonic diacritics and uppercases; all matching uses this form. `searchSaints` matches names in any case ending (titles are mostly genitive: Δημήτριος ~ Δημητρίου), nicknames (`_nicknames`), and names whose feast has another title (`_phrases`, e.g. Μανώλης → 26 December), then ranks by `priority`.
+`normalizeGreek` strips polytonic and monotonic diacritics and uppercases; all matching uses this form. `searchSaints` matches names in any case ending (titles are mostly genitive: Δημήτριος ~ Δημητρίου), nicknames (`_nicknames`), and names whose feast has another title (`_phrases`, e.g. Μανώλης → 26 December), then ranks by `priority`. A name in `names.json` comes before all of these.
 
 ### Reminders
 

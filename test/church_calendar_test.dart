@@ -9,6 +9,7 @@ List<dynamic> _read(String name) =>
 ChurchCalendar loadCalendar() => ChurchCalendar(
       fixed: [for (final m in monthAssets) ..._read(m)],
       movable: _read('movable'),
+      names: json.decode(File('assets/data/names.json').readAsStringSync()) as Map<String, dynamic>,
     );
 
 void main() {
@@ -39,6 +40,27 @@ void main() {
     expect(saint(2027, 6, 21), 'Αγίου Πνεύματος');
     expect(saint(2027, 4, 12), isNot(contains('Πάσχα')));
     expect(saint(2027, 4, 23), isNot(contains('Τροπαιοφόρος')));
+  });
+
+  test('who celebrates: fixed, movable and moved name days', () {
+    List<String> names(int y, int m, int d) => cal.entryFor(DateTime(y, m, d))!['names'] as List<String>;
+    bool feastFirst(int y, int m, int d) => cal.entryFor(DateTime(y, m, d))!['feast_first'] as bool;
+    expect(names(2027, 1, 6).take(2), ['Φώτης', 'Φωτεινή']);
+    expect(names(2027, 5, 3), contains('Γιώργος')); // moved to Bright Monday
+    expect(names(2027, 4, 23), isNot(contains('Γιώργος')));
+    expect(names(2026, 4, 23), contains('Γιώργος'));
+    expect(names(2027, 3, 20), contains('Θοδωρής')); // 43 days before Pascha, no feast entry of its own
+    expect(names(2026, 12, 13), containsAll(['Στράτος', 'Αδάμ'])); // Sunday of the Forefathers
+    expect(names(2027, 12, 12), containsAll(['Σπύρος', 'Αδάμ']));
+    // Constantine and Helen keep their day when the Ascension falls on it
+    expect(saint(2026, 5, 21), 'Ανάληψη του Κυρίου');
+    expect(names(2026, 5, 21), containsAll(['Κώστας', 'Ελένη', 'Νεφέλη']));
+    expect(feastFirst(2027, 4, 30), isTrue); // Great Friday
+    expect(feastFirst(2027, 4, 26), isTrue); // Great Monday
+    expect(feastFirst(2027, 5, 2), isTrue); // Pascha
+    expect(feastFirst(2027, 4, 24), isFalse); // Lazarus
+    expect(feastFirst(2027, 5, 3), isFalse); // St George
+    expect(feastFirst(2027, 1, 6), isFalse);
   });
 
   test('2026 is unchanged', () {
