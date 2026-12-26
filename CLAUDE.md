@@ -66,6 +66,10 @@ The UI lives in `lib/main.dart`. Pure-Dart files hold the logic: `lib/church_cal
 - **`lib/host_page.dart`** — on the web, the message `365orthodoxy:home` from the page around the widget brings it back to its first view
   (`_goHome`: drawers, calendar and search closed; the chosen place stays). The landing page sends it when the opened phone is closed.
   Copy and share work inside another page only if its iframe has `allow="clipboard-write; web-share"`.
+- **`lib/look.dart`** — every colour of the widget, between the dark look and a light one for light backgrounds (approved by
+  the owner and live, 26 December 2026). The page around it changes the look with `365orthodoxy:light` / `365orthodoxy:dark`, or starts light with `?look=light`;
+  the widget says `365orthodoxy:ready` when it listens. A new colour goes there, never into `main.dart`. The calendar is wine red in both looks. To do,
+  when the owner says so: the same light look for the iPhone widget, by the phone's light or dark appearance.
 - **The calendar** (from 2024 to four years ahead; `_selectDate`, `_calendarTheme`, `lib/date_dialog.dart`: our own dialog, because in Flutter's one Enter goes to «Ακύρωση») — Greek, week from Monday (`flutter_localizations`), in the widget's wine red, gold and Didot. No dark
   sheet behind it on the web, where it would show as a square inside the phone.
 - **A day in the panel** (`_buildSelectionView`) — the row «Μετάφραση» (switch), copy, share stays in view; only the text above it scrolls (about one day in 17 at 300 px, none at 380). Copy and share, here and on the card, send the text that is showing (ancient or translation) with its source: the owner's choice. The switch needs its word: with only a globe beside it the owner did not remember what it did.
