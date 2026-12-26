@@ -95,8 +95,8 @@ The owner wants the Greek to be exact; clergy are part of the audience.
 free disk space) and not to submit to the App Store or Google Play yet. Do not install either, or ask for it again,
 until the owner brings it up.**
 
-All sizes are drawn here: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (medium and small are approved; the rest wait
-for the owner's opinion). Every feast title and quote was tested and fits in each size.
+All sizes are drawn here: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (the owner approved all of them on
+26 December 2026). Every feast title and quote was tested and fits in each size.
 - iPhone (pt, on a 390x844 screen): small 158x158 date + saint; medium 338x158 + quote; large 338x354 + translation and
   reference; lock screen 160x72 saint only (the phone already shows the date). Left out: the lock screen's circle (no room
   for a name) and its single line (about 4 titles in 10 would be cut).
