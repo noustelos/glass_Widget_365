@@ -96,7 +96,26 @@ void main() {
     await tester.tap(find.text('17'));
     await tester.tap(find.text('ΟΚ'));
     await tester.pumpAndSettle();
-    expect(find.text('17 Ιανουαρίου'), findsOneWidget);
+    expect(find.text('17 Ιανουαρίου 2027'), findsOneWidget);
+
+    // Another year: Pascha of 2029, typed
+    await tester.tap(find.byIcon(Icons.calendar_month));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.edit_outlined).evaluate().isEmpty ? find.byIcon(Icons.edit) : find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(TextField)), '08/04/2029');
+    await tester.tap(find.text('ΟΚ'));
+    await tester.pumpAndSettle();
+    expect(find.text('8 Απριλίου 2029'), findsOneWidget);
+    expect(find.text('Κυριακή του Πάσχα'), findsOneWidget);
+
+    // A random quote has no date (the quotes load after the feasts)
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump();
+    await tester.tap(find.text('Νέο'));
+    await tester.pumpAndSettle();
+    expect(find.text('8 Απριλίου 2029'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('announces a major feast across a month and year boundary', (tester) async {
