@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:ui';
 import 'dart:convert';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:math';
 import 'package:intl/intl.dart';
@@ -34,6 +35,9 @@ class OrthodoxyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      locale: const Locale('el'),
+      supportedLocales: const [Locale('el')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         primarySwatch: Colors.blue, 
         fontFamily: 'GFSDidot',
@@ -157,16 +161,50 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     setState(() { selectedResult = null; searchResultsList = searchSaints(upcomingFeasts, query); });
   }
 
+  /// The calendar in the widget's own wine red, gold and Didot.
+  ThemeData get _calendarTheme {
+    const wine = Color(0xFF4A111C), cream = Color(0xFFFBE3A6);
+    Color? onDay(Set<WidgetState> states, Color normal) => states.contains(WidgetState.selected)
+        ? wine
+        : states.contains(WidgetState.disabled) ? Colors.white30 : normal;
+    final gold = WidgetStateProperty.resolveWith<Color?>((states) => states.contains(WidgetState.selected) ? primaryGold : null);
+    return ThemeData(
+      brightness: Brightness.dark,
+      fontFamily: 'GFSDidot',
+      colorScheme: ColorScheme.dark(primary: primaryGold, onPrimary: wine, surface: wine, onSurface: Colors.white, onSurfaceVariant: cream),
+      // Small enough for «Σεπτέμβριος 2027» in the narrowest widget
+      textTheme: const TextTheme(titleSmall: TextStyle(fontSize: 11.5, letterSpacing: 0, fontWeight: FontWeight.bold)),
+      textSelectionTheme: TextSelectionThemeData(cursorColor: primaryGold, selectionColor: primaryGold.withOpacity(0.35), selectionHandleColor: primaryGold),
+      dividerTheme: DividerThemeData(color: primaryGold.withOpacity(0.35), thickness: 0.8),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: lightGold, textStyle: const TextStyle(fontFamily: 'GFSDidot', fontSize: 16, fontWeight: FontWeight.bold))),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: wine,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: const BorderSide(color: Colors.white24, width: 0.8)),
+        headerForegroundColor: Colors.white,
+        headerHelpStyle: TextStyle(color: primaryGold, fontSize: 14, fontWeight: FontWeight.bold),
+        headerHeadlineStyle: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+        dividerColor: primaryGold.withOpacity(0.35),
+        weekdayStyle: TextStyle(color: primaryGold, fontSize: 15, fontWeight: FontWeight.bold),
+        dayStyle: const TextStyle(fontSize: 16),
+        dayForegroundColor: WidgetStateProperty.resolveWith((states) => onDay(states, Colors.white)),
+        dayBackgroundColor: gold,
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) => onDay(states, lightGold)),
+        todayBackgroundColor: gold,
+        todayBorder: BorderSide(color: primaryGold),
+        yearStyle: const TextStyle(fontSize: 16),
+        yearForegroundColor: WidgetStateProperty.resolveWith((states) => onDay(states, Colors.white)),
+        yearBackgroundColor: gold,
+      ),
+    );
+  }
+
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context, initialDate: widget.clock(), firstDate: DateTime(2024), lastDate: DateTime(2030, 12, 31),
-      builder: (context, child) => Theme(
-        data: ThemeData.dark().copyWith(
-          colorScheme: ColorScheme.dark(primary: primaryGold, onPrimary: Colors.black, surface: const Color(0xFF1A1A1A)),
-          dialogTheme: DialogTheme(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-        ),
-        child: Center(child: SizedBox(width: 340, child: child!)),
-      ),
+      // On the site a dark sheet would show as a square around the widget
+      barrierColor: kIsWeb ? Colors.transparent : null,
+      builder: (context, child) => Theme(data: _calendarTheme, child: Center(child: SizedBox(width: 340, child: child!))),
     );
     if (picked != null) {
       final result = _calendar?.entryFor(picked);
