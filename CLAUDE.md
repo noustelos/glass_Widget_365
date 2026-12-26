@@ -44,9 +44,9 @@ Quirk: ~105 files under `build/web/` are committed to git (the deploy predates C
 
 ## Architecture
 
-### Dart app: one file
+### Dart app
 
-All Flutter code lives in `lib/main.dart` (~570 lines). There is no `lib/` module structure. Contents:
+The UI lives in `lib/main.dart`. Two pure-Dart files hold the logic: `lib/church_calendar.dart` (Pascha, movable feasts, entry per date) and `lib/greek_search.dart` (search). `OrthodoxyApp` takes a `clock`, so tests can check any day. `main.dart` contents:
 
 - **`OrthodoxyHomePage`** — the entire app state: today/tomorrow data, search, date picker, reminders, and a three-layer stacked UI (main card → "micro drawer" toolbar → full-screen "macro drawer" with search/calendar). All sizes are proportional to a clamped width `w` (300–380px) so the widget scales — keep new UI dimensions as multiples of `w`, not absolute pixels.
 - **`GlassWidget`** — the reusable glassmorphism container (BackdropFilter blur + gradient borders/shadows, all proportional to width). Every card uses it.
@@ -57,17 +57,17 @@ All Flutter code lives in `lib/main.dart` (~570 lines). There is no `lib/` modul
 
 `assets/data/{january..december}.json` — one entry per day: `id`, `date` ("2026-MM-DD"), `display_date` (Greek), `saint`, `priority` (higher = major feast; `1`/`100` used for major), `quote` (ancient Greek, polytonic), `translation` (modern Greek), `reference`, `wiki_url`. `extra_quotes.json` feeds the random-quote button.
 
-Dates are stored with year 2026 but **matched by `MM-dd` substring only** (`loadDailyData`, `_selectDate`), so the data is effectively year-agnostic. Fixed feast days work every year; movable feasts (Easter cycle) are only correct for 2026.
+The month files hold **fixed feasts only**; the year in `date` is ignored. `movable.json` holds the Easter cycle: either `pascha_offset` (days from Pascha), or `fixed_date` + `transfer_from` + `transfer_offset` + `transferred_saint` for St George and St Mark, who move to Bright Monday / Tuesday when Pascha falls on or after `transfer_from`. `ChurchCalendar.entryFor(date)` picks what a day shows (movable before fixed; higher `priority` between movables) and `upcoming(from)` gives every feast at its next occurrence, for search and reminders. No yearly data update is needed.
 
 `assets/official_data_2026.rtf` is the source document the JSON was derived from.
 
 ### Search (Greek-specific)
 
-`_normalizeGreek` lowercases, strips **polytonic and monotonic diacritics** via an explicit character map, then uppercases — search/matching works on this normalized form. `_advancedSearch` scores matches using a nickname map (ΓΙΩΡΓΟΣ→ΓΕΩΡΓΙΟΣ etc.), keyword expansion (ΜΑΡΙΑ→ΘΕΟΤΟΚ), prefix bonuses, and the entry's `priority`. If you touch search, preserve the normalization path — raw queries contain accents that will never match otherwise.
+`normalizeGreek` strips polytonic and monotonic diacritics and uppercases; all matching uses this form. `searchSaints` matches names in any case ending (titles are mostly genitive: Δημήτριος ~ Δημητρίου), nicknames (`_nicknames`), and names whose feast has another title (`_phrases`, e.g. Μανώλης → 26 December), then ranks by `priority`.
 
 ### Reminders
 
-`flutter_local_notifications` + `timezone` schedule a notification at 09:00 the day before a feast. Scheduled state is persisted in `SharedPreferences` where **the key set itself is the data model**: every prefs key is assumed to be a scheduled date string (`_initPrefs` does `_prefs!.getKeys()`). Adding any unrelated SharedPreferences key will corrupt the scheduled-reminders set — extend this carefully (e.g. migrate to a prefixed key scheme) if you ever store anything else.
+The bell is hidden on web, where notifications are never delivered. `flutter_local_notifications` + `timezone` schedule a notification at 09:00 the day before a feast. Scheduled state is persisted in `SharedPreferences` where **the key set itself is the data model**: every prefs key is assumed to be a scheduled date string with the real year, e.g. `2027-10-26` (`_initPrefs` does `_prefs!.getKeys()`). Adding any unrelated SharedPreferences key will corrupt the scheduled-reminders set — extend this carefully (e.g. migrate to a prefixed key scheme) if you ever store anything else.
 
 ### iOS WidgetKit extension (`ios/OrthodoxyWidget/`)
 
@@ -78,8 +78,7 @@ Native SwiftUI home-screen widget (`com.orthodoxy365.orthodoxyWidget365.Orthodox
 Agreed with the owner (July 2026) — do these when asked, roughly in this order:
 
 ### 1. Reminder/notification bugs (`lib/main.dart`, `_scheduleReminder`)
-- Cancelling a reminder only removes the SharedPreferences key; `notificationsPlugin.cancel()` is never called, so the notification still fires.
-- Notification IDs use `item.hashCode`, which changes between app launches — use a stable ID (the JSON `id` or `date`) so cancel can work.
+- Cancelling a reminder only removes the SharedPreferences key; `notificationsPlugin.cancel()` is never called, so the notification still fires. The ID is stable: the feast date as `yyyymmdd`.
 - `tz.local` is never set from the device timezone (`tz.setLocalLocation` missing, e.g. via `flutter_timezone`) — scheduled times are effectively UTC, so "09:00" fires at 11:00–12:00 in Greece.
 - No notification permission is ever requested (Android 13+ `POST_NOTIFICATIONS` runtime request; iOS request on first use). `AndroidScheduleMode.exactAllowWhileIdle` needs an exact-alarm permission, and the AndroidManifest currently declares **no permissions at all**. Reminders are also lost on device reboot (`RECEIVE_BOOT_COMPLETED` rescheduling not set up).
 
@@ -96,6 +95,4 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 - Implemented as `MobileBackground` in `lib/main.dart`: a dark gradient with soft gold/blue radial orbs, rendered behind the widget stack only when `!kIsWeb`. The web build stays fully transparent — keep any future mobile-only chrome behind the same `kIsWeb` guard. Visual check on an iOS simulator / Android emulator is still pending.
 
 ### Smaller items
-- Movable feasts (Easter cycle) in the JSON data are only correct for 2026 — data refresh needed for later years.
 - The "every SharedPreferences key is a scheduled date" model breaks as soon as any other setting is persisted — migrate to prefixed keys.
-- `ScaffoldMessenger.of(context)` is used after `await` in `_scheduleReminder` (BuildContext across async gaps).

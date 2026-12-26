@@ -1,0 +1,87 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orthodoxy_widget_365/church_calendar.dart';
+
+List<dynamic> _read(String name) =>
+    json.decode(File('assets/data/$name.json').readAsStringSync()) as List<dynamic>;
+
+ChurchCalendar loadCalendar() => ChurchCalendar(
+      fixed: [for (final m in monthAssets) ..._read(m)],
+      movable: _read('movable'),
+    );
+
+void main() {
+  final cal = loadCalendar();
+  String saint(int y, int m, int d) => cal.entryFor(DateTime(y, m, d))!['saint'] as String;
+
+  test('Pascha matches known years', () {
+    expect(orthodoxPascha(2022), DateTime(2022, 4, 24));
+    expect(orthodoxPascha(2024), DateTime(2024, 5, 5));
+    expect(orthodoxPascha(2025), DateTime(2025, 4, 20));
+    expect(orthodoxPascha(2026), DateTime(2026, 4, 12));
+    expect(orthodoxPascha(2027), DateTime(2027, 5, 2));
+    expect(orthodoxPascha(2028), DateTime(2028, 4, 16));
+  });
+
+  test('2027 movable feasts', () {
+    expect(saint(2027, 3, 15), 'Καθαρά Δευτέρα');
+    expect(saint(2027, 4, 24), 'Σάββατο του Λαζάρου');
+    expect(saint(2027, 4, 25), 'Κυριακή των Βαΐων');
+    expect(saint(2027, 4, 30), 'Μεγάλη Παρασκευή');
+    expect(saint(2027, 5, 2), 'Κυριακή του Πάσχα');
+    expect(saint(2027, 5, 3), contains('Γεωργίου του Τροπαιοφόρου'));
+    expect(saint(2027, 5, 4), contains('Μάρκου'));
+    expect(saint(2027, 5, 7), 'Ζωοδόχος Πηγή');
+    expect(saint(2027, 5, 9), 'Κυριακή του Θωμά');
+    expect(saint(2027, 6, 10), 'Ανάληψη του Κυρίου');
+    expect(saint(2027, 6, 20), 'Κυριακή της Πεντηκοστής');
+    expect(saint(2027, 6, 21), 'Αγίου Πνεύματος');
+    expect(saint(2027, 4, 12), isNot(contains('Πάσχα')));
+    expect(saint(2027, 4, 23), isNot(contains('Τροπαιοφόρος')));
+  });
+
+  test('2026 is unchanged', () {
+    expect(saint(2026, 4, 4), 'Σάββατο του Λαζάρου');
+    expect(saint(2026, 4, 12), 'Κυριακή του Πάσχα');
+    expect(saint(2026, 4, 13), 'Δευτέρα του Πάσχα');
+    expect(saint(2026, 4, 14), 'Τρίτη του Πάσχα');
+    expect(saint(2026, 4, 23), 'Άγιος Γεώργιος ο Τροπαιοφόρος');
+    expect(saint(2026, 4, 25), 'Άγιος Μάρκος ο Απόστολος');
+  });
+
+  test('transfers and collisions in other years', () {
+    expect(saint(2022, 4, 25), contains('Γεωργίου'));
+    expect(saint(2022, 4, 26), contains('Μάρκου'));
+    expect(saint(2024, 5, 6), contains('Γεωργίου'));
+    // 2028: Thomas Sunday falls on 23 April; St George is the major feast.
+    expect(saint(2028, 4, 23), contains('Γεώργιος'));
+    expect(saint(2028, 2, 29), contains('Κασσιανός'));
+  });
+
+  test('every day 2024-2040 has a complete entry with the real date', () {
+    for (var d = DateTime(2024); d.year < 2041; d = DateTime(d.year, d.month, d.day + 1)) {
+      final e = cal.entryFor(d);
+      expect(e, isNotNull, reason: '$d');
+      expect(DateTime.parse(e!['date'] as String), d);
+      expect(e['display_date'], startsWith('${d.day} '));
+      for (final k in ['saint', 'quote', 'translation', 'reference']) {
+        expect(e[k], isNotEmpty, reason: '$d $k');
+      }
+    }
+  });
+
+  test('upcoming gives the next occurrence, once each, including covered feasts', () {
+    final up = cal.upcoming(DateTime(2026, 12, 26, 15));
+    expect(up.map((e) => e['id']).toSet().length, up.length);
+    String dateOf(String s) => up.firstWhere((e) => (e['saint'] as String).contains(s))['date'] as String;
+    expect(dateOf('Κυριακή του Πάσχα'), '2027-05-02');
+    expect(dateOf('Σύναξις της Υπεραγίας'), '2026-12-26');
+    expect(dateOf('Στεφάνου του Πρωτομάρτυρος'), '2026-12-27');
+    expect(dateOf('Μέγας Βασίλειος'), '2027-01-01');
+    expect(dateOf('Χριστοφόρου'), '2027-05-09');
+    for (final e in up) {
+      expect((e['date'] as String).compareTo('2026-12-26') >= 0, isTrue);
+    }
+  });
+}

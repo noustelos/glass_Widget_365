@@ -12,6 +12,8 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'church_calendar.dart';
+import 'greek_search.dart';
 
 final FlutterLocalNotificationsPlugin notificationsPlugin = FlutterLocalNotificationsPlugin();
 
@@ -23,7 +25,8 @@ void main() {
 }
 
 class OrthodoxyApp extends StatelessWidget {
-  const OrthodoxyApp({super.key});
+  final DateTime Function() clock;
+  const OrthodoxyApp({super.key, this.clock = DateTime.now});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -34,13 +37,15 @@ class OrthodoxyApp extends StatelessWidget {
         canvasColor: Colors.transparent,
         scaffoldBackgroundColor: Colors.transparent,
       ),
-      home: const OrthodoxyHomePage(),
+      home: OrthodoxyHomePage(clock: clock),
     );
   }
 }
 
 class OrthodoxyHomePage extends StatefulWidget {
-  const OrthodoxyHomePage({super.key});
+  /// Source of the current time; tests replace it to check specific days.
+  final DateTime Function() clock;
+  const OrthodoxyHomePage({super.key, this.clock = DateTime.now});
   @override
   State<OrthodoxyHomePage> createState() => _OrthodoxyHomePageState();
 }
@@ -61,7 +66,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
 
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  List<dynamic> allYearData = []; 
+  ChurchCalendar? _calendar;
+  List<Map<String, dynamic>> upcomingFeasts = [];
   List<dynamic> extraQuotesData = [];
   String sunrise = "--:--", sunset = "--:--", moonIcon = "🌑", formattedDate = "";
   final Color primaryGold = const Color(0xFFD4AF37), lightGold = const Color(0xFFF7E29F);
@@ -72,12 +78,12 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     _initPrefs();
     _initializeNotifications();
     _calculateAstroData();
-    loadDailyData();
     loadAllDataSources();
   }
 
   Future<void> _initPrefs() async {
     _prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       _scheduledDates = _prefs!.getKeys();
     });
@@ -92,7 +98,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   }
 
   void _calculateAstroData() {
-    final now = DateTime.now();
+    final now = widget.clock();
     final times = AstroEngine.getSunTimes(now, 37.98, 23.72);
     setState(() {
       sunrise = times['sunrise']!; sunset = times['sunset']!;
@@ -106,73 +112,13 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     Shadow(color: Colors.black.withOpacity(0.6), offset: const Offset(0, -1.0), blurRadius: 1.0),
   ];
 
-  String _normalizeGreek(String text) {
-    var str = text.toLowerCase();
-    const diacritics = {
-      'ά': 'α', 'έ': 'ε', 'ή': 'η', 'ί': 'ι', 'ό': 'ο', 'ύ': 'υ', 'ώ': 'ω',
-      'ϊ': 'ι', 'ϋ': 'υ', 'ΐ': 'ι', 'ΰ': 'υ',
-      'ἀ': 'α', 'ἁ': 'α', 'ἂ': 'α', 'ἃ': 'α', 'ἄ': 'α', 'ἅ': 'α', 'ἆ': 'α', 'ἇ': 'α',
-      'ἐ': 'ε', 'ἑ': 'ε', 'ἒ': 'ε', 'ἓ': 'ε', 'ἔ': 'ε', 'ἕ': 'ε',
-      'ἠ': 'η', 'ἡ': 'η', 'ἢ': 'η', 'ἣ': 'η', 'ἤ': 'η', 'ἥ': 'η', 'ἦ': 'η', 'ἧ': 'η',
-      'ἰ': 'ι', 'ἱ': 'ι', 'ἲ': 'ι', 'ἳ': 'ι', 'ἴ': 'ι', 'ἵ': 'ι', 'ἶ': 'ι', 'ἷ': 'ι',
-      'ὀ': 'ο', 'ὁ': 'ο', 'ὂ': 'ο', 'ὃ': 'ο', 'ὄ': 'ο', 'ὅ': 'ο',
-      'ὐ': 'υ', 'ὑ': 'υ', 'ὒ': 'υ', 'ὓ': 'υ', 'ὔ': 'υ', 'ὕ': 'υ', 'ὖ': 'υ', 'ὗ': 'υ',
-      'ὠ': 'ω', 'ὡ': 'ω', 'ὢ': 'ω', 'ὣ': 'ω', 'ὤ': 'ω', 'ὥ': 'ω', 'ὦ': 'ω', 'ὧ': 'ω',
-    };
-    diacritics.forEach((key, value) => str = str.replaceAll(key, value));
-    return str.toUpperCase();
-  }
-
   void _advancedSearch(String query) {
-    if (query.isEmpty) {
-      setState(() { searchResultsList = []; selectedResult = null; });
-      return;
-    }
-    String normalizedQuery = _normalizeGreek(query).trim();
-    final Map<String, List<String>> nicknameMap = {
-      "ΓΕΩΡΓΙΟΣ": ["ΓΙΩΡΓΟΣ", "ΓΙΩΡΓΗΣ"], "ΙΩΑΝΝΗΣ": ["ΓΙΑΝΝΗΣ"],
-      "ΚΩΝΣΤΑΝΤΙΝΟΣ": ["ΚΩΣΤΑΣ", "ΚΩΣΤΗΣ", "ΝΤΙΝΟΣ"], "ΔΗΜΗΤΡΙΟΣ": ["ΔΗΜΗΤΡΗΣ"],
-      "ΝΙΚΟΛΑΟΣ": ["ΝΙΚΟΣ", "ΝΙΚΟΛΑΣ"], "ΠΑΝΑΓΙΩΤΗΣ": ["ΠΑΝΟΣ"],
-      "ΒΑΣΙΛΕΙΟΣ": ["ΒΑΣΙΛΗΣ"], "ΕΜΜΑΝΟΥΗΛ": ["ΜΑΝΩΛΗΣ", "ΜΑΝΟΣ"],
-      "ΜΙΧΑΗΛ": ["ΜΙΧΑΛΗΣ"], "ΑΘΑΝΑΣΙΟΣ": ["ΘΑΝΑΣΗΣ"],
-      "ΜΑΡΙΑ": ["ΜΑΙΡΗ", "ΜΑΡΙΩ", "ΜΑΡΙΤΣΑ", "ΜΑΡΟΥΛΑ", "ΠΑΝΑΓΙΑ", "ΔΕΣΠΟΙΝΑ"],
-      "ΕΛΕΝΗ": ["ΛΕΝΑ", "ΈΛΕΝΑ", "ΛΕΝΙΩ"], 
-    };
-    final Map<String, List<String>> saintKeywords = {
-      "ΜΑΡΙΑ": ["ΘΕΟΤΟΚ"],
-    };
-
-    List<Map<String, dynamic>> scoredResults = [];
-    for (var item in allYearData) {
-      String saintName = _normalizeGreek(item['saint'].toString());
-      int score = 0; bool hasMatch = false;
-      nicknameMap.forEach((official, nicknames) {
-        if ((official.startsWith(normalizedQuery) || nicknames.any((nick) => nick.startsWith(normalizedQuery))) && saintName.contains(official)) {
-          hasMatch = true; score += 10000;
-        }
-      });
-      saintKeywords.forEach((name, keywords) {
-        if ((name.startsWith(normalizedQuery) || nicknameMap[name]?.any((nick) => nick.startsWith(normalizedQuery)) == true) && keywords.any((kw) => saintName.contains(kw))) {
-          hasMatch = true; score += 10000;
-        }
-      });
-      if (saintName.contains(normalizedQuery)) {
-        hasMatch = true; score += 1000;
-        if (saintName.startsWith(normalizedQuery)) score += 2000;
-      }
-      if (hasMatch) {
-        int priority = item['priority'] ?? 0;
-        score += priority * 2000;
-        scoredResults.add({'data': item, 'score': score});
-      }
-    }
-    scoredResults.sort((a, b) => (b['score'] as int).compareTo(a['score'] as int));
-    setState(() { selectedResult = null; searchResultsList = scoredResults.map((e) => e['data']).toList(); });
+    setState(() { selectedResult = null; searchResultsList = searchSaints(upcomingFeasts, query); });
   }
 
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
-      context: context, initialDate: DateTime.now(), firstDate: DateTime(2024), lastDate: DateTime(2030, 12, 31),
+      context: context, initialDate: widget.clock(), firstDate: DateTime(2024), lastDate: DateTime(2030, 12, 31),
       builder: (context, child) => Theme(
         data: ThemeData.dark().copyWith(
           colorScheme: ColorScheme.dark(primary: primaryGold, onPrimary: Colors.black, surface: const Color(0xFF1A1A1A)),
@@ -182,56 +128,81 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       ),
     );
     if (picked != null) {
-      final String pickedMMDD = DateFormat('MM-dd').format(picked);
-      final result = allYearData.firstWhere((item) => item['date'].toString().contains(pickedMMDD), orElse: () => {});
-      if (result.isNotEmpty) { setState(() { selectedResult = Map.from(result); _searchController.clear(); searchResultsList = []; }); }
+      final result = _calendar?.entryFor(picked);
+      if (result != null) { setState(() { selectedResult = result; _searchController.clear(); searchResultsList = []; }); }
     }
   }
 
-  Future<void> _scheduleReminder(dynamic item) async {
-    if (item == null) return;
-    String dateKey = item['date'].toString();
-    if (_scheduledDates.contains(dateKey)) {
-      await _prefs?.remove(dateKey);
-      setState(() { _scheduledDates.remove(dateKey); });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Η υπενθύμιση ακυρώθηκε.")));
+  /// 09:00 on the day before the feast.
+  static DateTime _reminderTime(DateTime feast) => DateTime(feast.year, feast.month, feast.day - 1, 9);
+
+  /// Date of the feast's next occurrence that can still be reminded about,
+  /// or null for items that are not feasts (random quotes).
+  DateTime? _reminderFeastDate(Map<String, dynamic>? item) {
+    final calendar = _calendar;
+    if (calendar == null || item == null || item['id'] == null) return null;
+    final now = widget.clock();
+    DateTime next(DateTime from) =>
+        DateTime.parse(calendar.upcoming(from).firstWhere((e) => e['id'] == item['id'])['date']);
+    final feast = next(now);
+    return _reminderTime(feast).isAfter(now) ? feast : next(DateTime(feast.year, feast.month, feast.day + 1));
+  }
+
+  Future<void> _scheduleReminder(Map<String, dynamic>? item) async {
+    final feast = _reminderFeastDate(item);
+    if (feast == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final String key = dateKey(feast);
+    if (_scheduledDates.contains(key)) {
+      await _prefs?.remove(key);
+      if (!mounted) return;
+      setState(() { _scheduledDates.remove(key); });
+      messenger.showSnackBar(const SnackBar(content: Text("Η υπενθύμιση ακυρώθηκε.")));
     } else {
-      final DateTime saintDate = DateTime.parse(item['date']);
-      final DateTime reminderTime = saintDate.subtract(const Duration(days: 1)).add(const Duration(hours: 9));
-      if (reminderTime.isAfter(DateTime.now())) {
-        await notificationsPlugin.zonedSchedule(item.hashCode, "Υπενθύμιση", "Αύριο εορτάζει ο ${item['saint']}", tz.TZDateTime.from(reminderTime, tz.local),
-          const NotificationDetails(android: AndroidNotificationDetails('saint_channel', 'Reminders', importance: Importance.max, priority: Priority.high), iOS: DarwinNotificationDetails()),
-          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime, androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle);
-      }
-      await _prefs?.setBool(dateKey, true);
-      setState(() { _scheduledDates.add(dateKey); });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: primaryGold, content: Text("Η υπενθύμιση αποθηκεύτηκε!", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold))));
+      await notificationsPlugin.zonedSchedule(int.parse(key.replaceAll('-', '')), "Υπενθύμιση", "Αύριο εορτάζει ο ${item!['saint']}", tz.TZDateTime.from(_reminderTime(feast), tz.local),
+        const NotificationDetails(android: AndroidNotificationDetails('saint_channel', 'Reminders', importance: Importance.max, priority: Priority.high), iOS: DarwinNotificationDetails()),
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime, androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle);
+      await _prefs?.setBool(key, true);
+      if (!mounted) return;
+      setState(() { _scheduledDates.add(key); });
+      final String when = DateFormat('d MMMM yyyy', 'el_GR').format(feast);
+      messenger.showSnackBar(SnackBar(backgroundColor: primaryGold, content: Text("Η υπενθύμιση αποθηκεύτηκε για την εορτή στις $when.", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold))));
     }
   }
 
-  Future<void> loadDailyData() async {
-    final now = DateTime.now();
-    final tomorrow = now.add(const Duration(days: 1));
-    final months = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-    try {
-      final String response = await rootBundle.loadString('assets/data/${months[now.month - 1]}.json');
-      final List<dynamic> data = json.decode(response);
-      final String todayMMDD = DateFormat('MM-dd').format(now);
-      final String tomorrowMMDD = DateFormat('MM-dd').format(tomorrow);
-      setState(() { 
-        todayData = data.firstWhere((item) => item['date'].toString().contains(todayMMDD), orElse: () => data.isNotEmpty ? data.first : null);
-        tomorrowData = data.firstWhere((item) => item['date'].toString().contains(tomorrowMMDD), orElse: () => null);
-        isLoading = false; 
-      });
-    } catch (e) { setState(() => isLoading = false); }
+  /// Bell button, or nothing where a reminder cannot work: notifications are
+  /// never delivered on web, and random quotes have no feast date.
+  Widget _buildReminderButton(Map<String, dynamic>? item, Color idleColor) {
+    final feast = kIsWeb ? null : _reminderFeastDate(item);
+    if (feast == null) return const SizedBox.shrink();
+    final bool isScheduled = _scheduledDates.contains(dateKey(feast));
+    return IconButton(icon: Icon(isScheduled ? Icons.notifications_active : Icons.notifications_active_outlined, color: isScheduled ? primaryGold : idleColor, size: 18), onPressed: () => _scheduleReminder(item));
   }
 
   Future<void> loadAllDataSources() async {
-    final months = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-    List<dynamic> tempYear = [];
-    for (var month in months) { try { final String resp = await rootBundle.loadString('assets/data/$month.json'); tempYear.addAll(json.decode(resp)); } catch (e) {} }
-    setState(() { allYearData = tempYear; });
-    try { final extra = await rootBundle.loadString('assets/data/extra_quotes.json'); setState(() { extraQuotesData = json.decode(extra); }); } catch (e) {}
+    Future<List<dynamic>> load(String name) async => json.decode(await rootBundle.loadString('assets/data/$name.json')) as List<dynamic>;
+    try {
+      final months = await Future.wait(monthAssets.map(load));
+      final calendar = ChurchCalendar(fixed: [for (final m in months) ...m], movable: await load('movable'));
+      if (!mounted) return;
+      final now = widget.clock();
+      setState(() {
+        _calendar = calendar;
+        upcomingFeasts = calendar.upcoming(now);
+        todayData = calendar.entryFor(now);
+        tomorrowData = calendar.entryFor(DateTime(now.year, now.month, now.day + 1));
+        isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Feast data failed to load: $e');
+      if (mounted) setState(() => isLoading = false);
+    }
+    try {
+      final extra = await load('extra_quotes');
+      if (mounted) setState(() { extraQuotesData = extra; });
+    } catch (e) {
+      debugPrint('Extra quotes failed to load: $e');
+    }
   }
 
   void _launchURL(String? url) async { if (url == null || url.isEmpty) return; final Uri uri = Uri.parse(url); if (await canLaunchUrl(uri)) await launchUrl(uri); }
@@ -323,7 +294,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
 
   Widget _buildMainCard(double w, double h, double radius) {
     if (isLoading) return Center(child: CircularProgressIndicator(color: primaryGold));
-    bool isMajorHoliday = tomorrowData != null && tomorrowData!['priority'] == 1;
+    bool isMajorHoliday = tomorrowData != null && (tomorrowData!['priority'] ?? 0) >= 100;
     bool isUserReminder = tomorrowData != null && _scheduledDates.contains(tomorrowData!['date'].toString());
 
     return GlassWidget(
@@ -341,7 +312,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(isUserReminder ? Icons.alarm_on : Icons.notification_important_rounded, color: isUserReminder ? Colors.redAccent : primaryGold, size: 14),
               const SizedBox(width: 6),
-              Text("Αύριο: ${tomorrowData!['saint']}", style: TextStyle(color: isUserReminder ? Colors.white70 : lightGold, fontSize: 11, fontWeight: FontWeight.bold)),
+              Flexible(child: Text("Αύριο: ${tomorrowData!['saint']}", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isUserReminder ? Colors.white70 : lightGold, fontSize: 11, fontWeight: FontWeight.bold))),
             ]),
           ),
         Text(todayData?['display_date'] ?? "", style: TextStyle(color: primaryGold, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.4, shadows: laserEngravedShadows)),
@@ -349,16 +320,14 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           // 5️⃣ OPTICAL TYPOGRAPHY SCALING (Saint name)
           Flexible(child: Text(todayData?['saint'] ?? "", textAlign: TextAlign.center, style: TextStyle(fontSize: w * 0.055, color: Colors.white, fontWeight: FontWeight.bold, shadows: laserEngravedShadows))),
-          IconButton(icon: const Icon(Icons.info_outline, color: Colors.white38, size: 16), onPressed: () => _launchURL(todayData?['wiki_url'])),
+          if ((todayData?['wiki_url'] ?? '').isNotEmpty) IconButton(icon: const Icon(Icons.info_outline, color: Colors.white38, size: 16), onPressed: () => _launchURL(todayData?['wiki_url'])),
         ]),
         Divider(color: primaryGold.withOpacity(0.3), thickness: 0.5, indent: 60, endIndent: 60),
-        const Spacer(),
-        // 5️⃣ OPTICAL TYPOGRAPHY SCALING (Quote)
-        Text(showModernMain ? (todayData?['translation'] ?? "") : (todayData?['quote'] ?? ""), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: w * 0.05, fontStyle: FontStyle.italic, color: lightGold, height: 1.2, shadows: laserEngravedShadows)),
-        const Spacer(),
+        // 5️⃣ OPTICAL TYPOGRAPHY SCALING (Quote) — shrinks only when the space left is too small
+        Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: w * 0.88, child: Text(showModernMain ? (todayData?['translation'] ?? "") : (todayData?['quote'] ?? ""), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: w * 0.05, fontStyle: FontStyle.italic, color: lightGold, height: 1.2, shadows: laserEngravedShadows)))))),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const SizedBox(width: 40),
-          Text(todayData?['reference'] ?? "", style: const TextStyle(color: Colors.white38, fontSize: 11)),
+          Flexible(child: Text(todayData?['reference'] ?? "", textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white38, fontSize: 11))),
           // 7️⃣ ANIMATED ICON POLISH
           IconButton(
             onPressed: () => setState(() => isMicroDrawerOpen = !isMicroDrawerOpen),
@@ -431,12 +400,11 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       separatorBuilder: (context, index) => const Divider(color: Colors.white12, height: 1),
       itemBuilder: (context, index) {
         final item = searchResultsList[index];
-        bool isScheduled = _scheduledDates.contains(item['date'].toString());
         return ListTile(dense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 8), title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             SelectableText(item['display_date'], style: TextStyle(color: primaryGold.withOpacity(0.8), fontSize: 10, fontWeight: FontWeight.bold)),
             const Spacer(),
-            IconButton(icon: Icon(isScheduled ? Icons.notifications_active : Icons.notifications_active_outlined, color: isScheduled ? primaryGold : Colors.white38, size: 18), onPressed: () => _scheduleReminder(item)),
+            _buildReminderButton(item, Colors.white38),
           ]),
           Text(item['saint'], style: const TextStyle(color: Colors.white, fontSize: 15)),
         ]), onTap: () => setState(() { selectedResult = Map.from(item); }));
@@ -444,7 +412,6 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   }
 
   Widget _buildSelectionView() {
-    bool isScheduled = selectedResult != null && _scheduledDates.contains(selectedResult!['date'].toString());
     return SingleChildScrollView(padding: const EdgeInsets.only(top: 10), child: Column(children: [
       SelectableText(selectedResult!['display_date'] ?? "", textAlign: TextAlign.center, style: TextStyle(color: primaryGold, fontSize: 11, fontWeight: FontWeight.bold)),
       Text(selectedResult!['saint'] ?? "", textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
@@ -452,7 +419,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
       if (selectedResult!['reference'] != null) Text(selectedResult!['reference'], style: const TextStyle(color: Colors.white38, fontSize: 11), textAlign: TextAlign.center),
       const SizedBox(height: 12),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        IconButton(icon: Icon(isScheduled ? Icons.notifications_active : Icons.notifications_active_outlined, color: isScheduled ? primaryGold : Colors.white70, size: 18), onPressed: () => _scheduleReminder(selectedResult)),
+        _buildReminderButton(selectedResult, Colors.white70),
         IconButton(icon: const Icon(Icons.copy, color: Colors.white70, size: 18), onPressed: () => Clipboard.setData(ClipboardData(text: "${selectedResult!['quote']}\n${selectedResult!['reference'] ?? ''}"))),
         IconButton(icon: const Icon(Icons.share, color: Colors.white70, size: 18), onPressed: () => Share.share("${selectedResult!['quote']}\n${selectedResult!['reference'] ?? ''}")),
       ]),
