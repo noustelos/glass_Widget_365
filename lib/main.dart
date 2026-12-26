@@ -14,12 +14,14 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'church_calendar.dart';
 import 'greek_search.dart';
+import 'host_page.dart';
 import 'places.dart';
 
 final FlutterLocalNotificationsPlugin notificationsPlugin = FlutterLocalNotificationsPlugin();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  listenToHostPage();
   initializeDateFormatting('el_GR', null).then((_) {
     runApp(const OrthodoxyApp());
   });
@@ -85,6 +87,28 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     _initializeNotifications();
     _calculateAstroData();
     loadAllDataSources();
+    homeRequest.addListener(_goHome);
+  }
+
+  @override
+  void dispose() {
+    homeRequest.removeListener(_goHome);
+    super.dispose();
+  }
+
+  /// Back to the card as it first opens; only the chosen place is kept.
+  void _goHome() {
+    Navigator.of(context).popUntil((route) => route.isFirst); // an open calendar
+    FocusManager.instance.primaryFocus?.unfocus();
+    _searchController.clear();
+    setState(() {
+      isMicroDrawerOpen = isMacroDrawerOpen = false;
+      showModernMain = showModernSearch = false;
+      isPickingPlace = false;
+      placeResults = places;
+      selectedResult = null;
+      searchResultsList = [];
+    });
   }
 
   Future<void> _initPrefs() async {
