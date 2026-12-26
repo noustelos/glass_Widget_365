@@ -11,6 +11,9 @@ then is to pay the stores' fees and try them for a year.
 - To do when it starts again, in this order: (1) see what changed in Xcode, iOS and the stores' rules since December 2026; (2) the owner decides whether the app shows
   which of the phone's contacts celebrate, as nearly every similar app does (ours does not); (3) the privacy manifest; (4) CocoaPods (ask before downloading) and the
   usual `flutter build ipa`; (5) a real iPhone and an iPad; (6) submission. Details in «Pending work» below.
+- **Xcode, its simulator and Flutter were removed from this Mac on 26 December 2026** (the owner's wish, to be downloaded again then). Before any `flutter` command:
+  `git clone --depth 1 --branch 3.24.5 https://github.com/flutter/flutter.git ~/fvm/versions/3.24.5`, which `.fvm/flutter_sdk` points to, then
+  `.fvm/flutter_sdk/bin/flutter pub get`. Until then no test can run here, so nothing in `lib/` or `assets/data` should go live. Xcode comes from the App Store, and the simulator from Xcode.
 - Nothing has to be done by hand in between: the feasts of every year are computed.
 
 ## What this is
@@ -152,7 +155,7 @@ Keep this file's pending lists up to date after every piece of work (the owner a
 
 ## Pending work: home-screen widgets (26 December 2026)
 
-**Xcode 27.3 with the iOS 27.3 simulator is installed (26 December 2026, the owner's decision). Still on hold: the Android SDK
+**Xcode 27.3 with the iOS 27.3 simulator was used on 26 December 2026 and removed the same day (see «Paused»). Still on hold: the Android SDK
 (do not install it) and submitting to the App Store or Google Play, until the owner brings them up.**
 
 All sizes are drawn here: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (the owner approved all of them on
