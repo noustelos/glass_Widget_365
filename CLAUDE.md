@@ -91,13 +91,25 @@ The owner wants the Greek to be exact; clergy are part of the audience.
 
 ## Pending work: home-screen widgets (26 December 2026)
 
-Owner approved the design: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (medium: date, saint, quote; small: date, saint;
-everything else one tap away in the app).
-- **iPhone: written, on branch `feat/ios-widget`, never built for iOS or seen on a phone.** Xcode and CocoaPods are not
-  installed on this Mac. Once they are: `pod install`, build, look at both sizes in the simulator and on a real iPhone.
-  If the build reports a cycle, move "Embed Foundation Extensions" above "Thin Binary" in the Runner target.
-- The app group in `OrthodoxyWidgetExtension.entitlements` is no longer used; remove it if signing complains.
-- Android: no home-screen widget yet. Then the phone on the landing page should show the same design.
+**Design only for now. The owner decided not to install Xcode or the Android SDK (about 20 GB each; the M2 has little
+free disk space) and not to submit to the App Store or Google Play yet. Do not install either, or ask for it again,
+until the owner brings it up.**
+
+All sizes are drawn here: https://claude.ai/artifact/4cMErwRZqemdGDF8bAKDnu (medium and small are approved; the rest wait
+for the owner's opinion). Every feast title and quote was tested and fits in each size.
+- iPhone (pt, on a 390x844 screen): small 158x158 date + saint; medium 338x158 + quote; large 338x354 + translation and
+  reference; lock screen 160x72 saint only (the phone already shows the date). Left out: the lock screen's circle (no room
+  for a name) and its single line (about 4 titles in 10 would be cut).
+- Android (dp, estimate for a 5-column home screen; the user resizes them, and other phones differ): 2x1 130x102 and
+  2x2 130x220 date + saint; 5x1 349x102 date + saint; 5x2 349x220 + quote; 5x3 349x338 + translation and reference. In-between
+  sizes (3x1, 4x1, 3x2, 4x2, 4x3) fit too. At two columns wide, «Κωνσταντινουπόλεως» needs the break «Κωνσταντινου-πόλεως».
+- Medium should be the default size on both; the owner finds a widget that fills the screen unappealing.
+
+Code: iPhone medium and small are written on branch `feat/ios-widget`, **never built for iOS or seen on a phone**. When Xcode
+is there: `pod install`, build, look at both in the simulator and on a real iPhone. If the build reports a cycle, move
+"Embed Foundation Extensions" above "Thin Binary" in the Runner target. The app group in
+`OrthodoxyWidgetExtension.entitlements` is no longer used. Android has no code yet. The phone on the landing page should
+one day show the same design.
 
 ## Pending work (store preparation backlog)
 
