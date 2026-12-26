@@ -1,3 +1,5 @@
+import 'church_calendar.dart' show shownNames;
+
 const Map<String, String> _baseLetters = {
   'α': 'άὰᾶἀἁἂἃἄἅἆἇᾳᾴᾲᾷᾀᾁᾄᾅ',
   'ε': 'έὲἐἑἒἓἔἕ',
@@ -79,9 +81,6 @@ bool _hasName(String title, String name) {
           word.startsWith(stem) &&
           (word.length == stem.length || _endings.contains(word.substring(stem.length)))));
 }
-
-/// How many names of a day fit on the card; the rest are in the panel.
-const int shownNames = 3;
 
 /// Entries whose name day or feast matches [query], best match first.
 List<Map<String, dynamic>> searchSaints(List<Map<String, dynamic>> entries, String query) {
