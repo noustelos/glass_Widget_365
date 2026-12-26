@@ -82,6 +82,14 @@ and rarer names, for search only) and `rank` (which names go first when a movabl
   the Easter cycle the feast stays large and the names go under it.
 - The card shows two names, or three when short, and «κ.ά.» when there are more; a tap on them opens the panel with all of them.
 
+`wiki_url` is what the «i» on the card opens. Checked on 26 December 2026: of 367 links, 158 opened no page, 7 a list of namesakes and
+6 another saint or thing. Each new one was chosen by reading the article (its feast day, or who the saint was), never by guessing the title.
+- 98 entries have an empty `wiki_url`, because the Greek Wikipedia has no article for them; then the «i» is not shown.
+- Good source for titles: the page «Πύλη:Ορθοδοξία/Εορτολόγιο/11 Νοεμβρίου» of the Greek Wikipedia, one per day.
+- Beware of namesakes: Ακυλίνα (13/6) is not the new martyr of Zagliveri, Βονιφάτιος (19/12) not the one of Germany, Ανθούσα (12/4)
+  not the one of 27 July, Ζαχαρίας (5/9) is the father of the Forerunner.
+- `python3 tool/check_wiki_links.py` checks that all links open an article (about a minute). It cannot tell whether it is the right saint.
+
 `assets/official_data_2026.rtf` is the source document the JSON was derived from.
 
 ### Search (Greek-specific)
