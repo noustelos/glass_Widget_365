@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8">
+<!-- The app's icon (chosen by the owner, 26 December 2026). draw.sh turns it into pictures.
+     #full: the whole square, the phone rounds the corners. #front: Android's front layer, whose edges each phone cuts in its own shape. -->
+<style>@font-face{font-family:Didot365;src:url(../../assets/fonts/GFSDidot-Regular.ttf)}body{margin:0}svg{display:block}</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBF2"/><stop offset="1" stop-color="#F1D5A8"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBEBB5"/><stop offset=".5" stop-color="#E3BE55"/><stop offset="1" stop-color="#BE8F2B"/></linearGradient>
+<linearGradient id="ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A2335"/><stop offset="1" stop-color="#4A111C"/></linearGradient>
+</defs>
+<rect id="page" width="1024" height="1024" fill="url(#paper)"/>
+<g id="all"><text x="512" y="740" font-family="Didot365" font-size="500" text-anchor="middle" letter-spacing="-8" fill="url(#ink)" stroke="url(#ink)" stroke-width="18" stroke-linejoin="round" paint-order="stroke">365</text>
+<path id="ribbon" d="M170 0 H318 V316 L244 254 L170 316Z" fill="url(#gold)"/></g>
+</svg>
+<script>
+if (location.hash === '#front') {
+  document.getElementById('page').remove();
+  document.getElementById('all').setAttribute('transform', 'translate(512 512) scale(.62) translate(-512 -560)');
+  document.getElementById('ribbon').setAttribute('d', 'M270 -400 H418 V316 L344 254 L270 316Z');
+}
+</script>

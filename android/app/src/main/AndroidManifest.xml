@@ -2,7 +2,7 @@
     <!-- The phone forgets the reminders when it is switched off; this lets them be set again. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="orthodoxy_widget_365"
+        android:label="365orthodoxy"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

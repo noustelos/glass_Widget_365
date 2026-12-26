@@ -239,6 +239,15 @@ Approved by the owner and put live on 26 December 2026. The owner wants the Gree
     (`git show 8055a78:assets/data/extra_quotes.json`); each may come back once someone gives its book and page.
   - For the philologist, 8 (accents added by us, or no text to compare): seven of St Isaac, and «Δόξα τῷ Θεῷ πάντων ἕνεκεν.»
 
+## The icon and the name (chosen by the owner, 26 December 2026)
+
+Name under the icon: **365orthodoxy**, on iPhone and Android. Icon: wine red «365» in Didot with a gold bookmark, on the cream of the widget's light look.
+On branch `feat/ios-widget`; seen in the iPhone simulator, light and dark.
+- It is drawn in `tool/app_icon/icon.html`. After a change there, `tool/app_icon/draw.sh` (needs Chrome and ffmpeg) writes every size in `ios/` and `android/`. Never edit the pictures.
+- Android 8 and later cuts the icon in its own shape, so there it has two layers and a wider margin (`mipmap-anydpi-v26/ic_launcher.xml`).
+- Still Flutter's own logo: `web/icons/` of the widget's address (bible-quotes-widget.pages.dev), seen only by someone who saves that page on a phone. Not decided.
+- The longer name for the App Store page (for example «365orthodoxy: Εορτολόγιο») is for the owner to decide when submitting.
+
 ## Pending work (store preparation backlog)
 
 Agreed with the owner (July 2026) — do these when asked, roughly in this order:
@@ -254,7 +263,8 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 ### 2. Play Store blockers (`android/`)
 - Release builds are signed with **debug keys** (see TODO in `android/app/build.gradle`) — needs a keystore + `key.properties`.
 - Flutter 3.24.5 defaults to targetSdk 34; Play requires 35 — set `targetSdkVersion 35` explicitly or upgrade Flutter (note the `--web-renderer html` conflict with newer Flutter).
-- `android:label` is `orthodoxy_widget_365` (raw package name) and the launcher icon is the Flutter default — set a proper Greek app name and icons.
+- Name and icon: done (see «The icon and the name»), but never seen on Android.
+- `lib/reminders.dart` gives the coloured `ic_launcher` as the small icon of a notification, which Android draws as a plain white shape: it needs a one-colour picture of its own.
 
 ### 3. App Store blockers (`ios/`)
 - Done (26 December 2026, on branch `feat/ios-widget`): iOS 27 closes an app built with Xcode 27 that has no UIScene, and Flutter 3.24.5 has no scene
@@ -262,7 +272,7 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
   the web needs. **A newer Flutter (3.38 or later) brings its own `FlutterSceneDelegate`: then take ours out.** Plugins are registered in the scene, not in the app delegate.
 - A black screen in the simulator after installing over a build without the scene is that build's saved state: uninstall it first. No one else has such a build.
 - The least iOS is 15 (was 12), the lowest that Xcode 27 builds for.
-- The app icon is still Flutter's own logo, all sizes (seen 26 December 2026), and the name under it would be «Orthodoxy Widget 365»: both need the owner's choice.
+- Name and icon: done (see «The icon and the name»).
 - No `PrivacyInfo.xcprivacy` privacy manifest — required, especially since shared_preferences/UserDefaults is a required-reason API.
 
 ### ~~4. Mobile background design~~ — DONE (July 2026)
