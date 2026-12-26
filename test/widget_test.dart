@@ -90,15 +90,38 @@ void main() {
     expect(find.textContaining('26 Οκτωβρίου 2027'), findsOneWidget);
   });
 
-  testWidgets('sun times say Athens only where the clock differs', (tester) async {
-    final now = DateTime(2027, 1, 15, 10);
-    await pumpAt(tester, now, width: 300);
+  Future<void> openPanel(WidgetTester tester) async {
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.grid_view_rounded));
     await tester.pumpAndSettle();
-    final away = now.timeZoneOffset != const Duration(hours: 2);
-    expect(find.text('Αθήνα'), away ? findsOneWidget : findsNothing);
+  }
+
+  testWidgets('sun times name their place; another one can be chosen and is remembered', (tester) async {
+    final now = DateTime(2026, 12, 26, 10);
+    SharedPreferences.setMockInitialValues({'2027-10-26': true});
+    await pumpAt(tester, now, width: 300);
+    await openPanel(tester);
+    expect(find.text('Αθήνα'), findsOneWidget);
+    expect(find.text('07:39'), findsOneWidget);
+
+    await tester.tap(find.text('Αθήνα'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('place')), 'σαντο');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Σαντορίνη'));
+    await tester.pumpAndSettle();
+    expect(find.text('Σαντορίνη'), findsOneWidget);
+    expect(find.text('07:28'), findsOneWidget);
+    expect(find.text('Αναζήτηση...'), findsOneWidget);
+
+    // Opened again: the same place, and it is not mistaken for a reminder
+    await pumpAt(tester, now, width: 300);
+    await openPanel(tester);
+    expect(find.text('Σαντορίνη'), findsOneWidget);
+    expect(find.text('07:28'), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getKeys(), {'2027-10-26', 'place'});
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('random quotes have no reminder button', (tester) async {

@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'church_calendar.dart';
 import 'greek_search.dart';
+import 'places.dart';
 
 final FlutterLocalNotificationsPlugin notificationsPlugin = FlutterLocalNotificationsPlugin();
 
@@ -70,7 +71,11 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   List<Map<String, dynamic>> upcomingFeasts = [];
   List<dynamic> extraQuotesData = [];
   String sunrise = "--:--", sunset = "--:--", moonIcon = "🌑", formattedDate = "";
-  bool isAwayFromAthens = false;
+  Place place = places.first;
+  bool isPickingPlace = false;
+  List<Place> placeResults = places;
+  static const String _placeKey = 'place';
+  static final RegExp _reminderKey = RegExp(r'^\d{4}-\d{2}-\d{2}$');
   final Color primaryGold = const Color(0xFFD4AF37), lightGold = const Color(0xFFF7E29F);
 
   @override
@@ -86,8 +91,10 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     _prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
-      _scheduledDates = _prefs!.getKeys();
+      _scheduledDates = _prefs!.getKeys().where(_reminderKey.hasMatch).toSet();
+      place = Place.named(_prefs!.getString(_placeKey));
     });
+    _calculateAstroData();
   }
 
   Future<void> _initializeNotifications() async {
@@ -100,13 +107,21 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
 
   void _calculateAstroData() {
     final now = widget.clock();
-    final times = AstroEngine.athensSunTimes(now);
+    final times = AstroEngine.sunTimes(now, place);
     setState(() {
-      isAwayFromAthens = now.timeZoneOffset != tz.TZDateTime.from(now, tz.getLocation('Europe/Athens')).timeZoneOffset;
       sunrise = times['sunrise']!; sunset = times['sunset']!;
       moonIcon = AstroEngine.getMoonPhaseIcon(now);
       formattedDate = DateFormat('EEEE, d MMMM yyyy', 'el_GR').format(now);
     });
+  }
+
+  void _setPicking(bool open) => setState(() { isPickingPlace = open; placeResults = places; });
+
+  void _choosePlace(Place chosen) {
+    place = chosen;
+    _calculateAstroData();
+    _setPicking(false);
+    _prefs?.setString(_placeKey, chosen.name);
   }
 
   List<Shadow> get laserEngravedShadows => [
@@ -131,7 +146,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
     );
     if (picked != null) {
       final result = _calendar?.entryFor(picked);
-      if (result != null) { setState(() { selectedResult = result; _searchController.clear(); searchResultsList = []; }); }
+      if (result != null) { setState(() { isPickingPlace = false; selectedResult = result; _searchController.clear(); searchResultsList = []; }); }
     }
   }
 
@@ -212,7 +227,7 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   void _getNewRandomQuote() {
     if (extraQuotesData.isEmpty) return;
     final random = Random();
-    setState(() { _searchController.clear(); searchResultsList = []; selectedResult = Map.from(extraQuotesData[random.nextInt(extraQuotesData.length)]); });
+    setState(() { isPickingPlace = false; _searchController.clear(); searchResultsList = []; selectedResult = Map.from(extraQuotesData[random.nextInt(extraQuotesData.length)]); });
   }
 
   @override
@@ -378,24 +393,57 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
                 Text(sunrise, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
                 const SizedBox(width: 15), Text(moonIcon, style: const TextStyle(fontSize: 16)),
                 const SizedBox(width: 15), Text(sunset, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
-                // The times are Athens time, so say it where the clock differs.
-                if (isAwayFromAthens) ...[const SizedBox(width: 8), const Text('Αθήνα', style: TextStyle(color: Colors.white54, fontSize: 11))],
               ]),
-              const SizedBox(height: 8),
+              _buildPlaceButton(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 IconButton(icon: const Icon(Icons.calendar_month, color: Colors.white, size: 22), onPressed: () => _selectDate(context)),
-                IconButton(icon: const Icon(Icons.close, color: Colors.white70, size: 18), onPressed: () => setState(() => isMacroDrawerOpen = false)),
+                IconButton(icon: const Icon(Icons.close, color: Colors.white70, size: 18), onPressed: () => setState(() { isMacroDrawerOpen = false; isPickingPlace = false; })),
                 TextButton.icon(onPressed: _getNewRandomQuote, icon: Icon(Icons.auto_awesome, color: primaryGold, size: 18), label: const Text("Νέο", style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold))),
               ]),
+              if (isPickingPlace) Expanded(child: _buildPlaceList()) else ...[
               Container(margin: const EdgeInsets.symmetric(vertical: 8), height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: primaryGold.withOpacity(0.8), width: 1.5)),
                 child: TextField(controller: _searchController, style: const TextStyle(color: Colors.white, fontSize: 14), onChanged: _advancedSearch,
                   decoration: InputDecoration(hintText: "Αναζήτηση...", hintStyle: const TextStyle(color: Colors.white38), prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
               const Divider(color: Colors.white24, height: 1),
               Expanded(child: (selectedResult == null && searchResultsList.isEmpty) ? const Center(child: Text("Αναζητήστε όνομα...", style: TextStyle(color: Colors.white24, fontSize: 13))) : (selectedResult != null) ? _buildSelectionView() : _buildSearchResultsList()),
+              ],
               const SizedBox(height: 8),
               TextButton(onPressed: () => _launchURL("https://365orthodoxy.com"), child: Text("365orthodoxy.com", style: TextStyle(color: const Color(0xFFC5A059).withOpacity(0.7), fontSize: 11, letterSpacing: 1.1))),
             ])
           )))),
+    ]);
+  }
+
+  /// Says whose sunrise and sunset these are, and opens the list of places.
+  Widget _buildPlaceButton() {
+    return TextButton(
+      onPressed: () => _setPicking(!isPickingPlace),
+      style: TextButton.styleFrom(foregroundColor: lightGold, minimumSize: const Size(48, 36), padding: const EdgeInsets.symmetric(horizontal: 12), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.place_outlined, size: 15), const SizedBox(width: 4),
+        Text(place.name, style: const TextStyle(fontFamily: 'GFSDidot', fontSize: 14, fontWeight: FontWeight.bold)),
+        Icon(isPickingPlace ? Icons.expand_less : Icons.expand_more, size: 18),
+      ]),
+    );
+  }
+
+  Widget _buildPlaceList() {
+    return Column(children: [
+      Container(margin: const EdgeInsets.symmetric(vertical: 8), height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: primaryGold.withOpacity(0.8), width: 1.5)),
+        child: TextField(key: const ValueKey('place'), style: const TextStyle(color: Colors.white, fontSize: 14), onChanged: (query) => setState(() => placeResults = Place.search(query)),
+          decoration: InputDecoration(hintText: "Πόλη ή νησί...", hintStyle: const TextStyle(color: Colors.white38), prefixIcon: const Icon(Icons.place_outlined, color: Colors.white38, size: 18), filled: true, fillColor: Colors.white.withOpacity(0.05), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none)))),
+      const Divider(color: Colors.white24, height: 1),
+      Expanded(child: placeResults.isEmpty
+        ? const Center(child: Text("Δεν υπάρχει στη λίστα.\nΔιαλέξτε τον πιο κοντινό τόπο.", textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 13)))
+        : ListView.separated(padding: EdgeInsets.zero, itemCount: placeResults.length,
+            separatorBuilder: (context, index) => const Divider(color: Colors.white12, height: 1),
+            itemBuilder: (context, index) {
+              final item = placeResults[index];
+              final chosen = item == place;
+              return ListTile(dense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 8), onTap: () => _choosePlace(item),
+                title: Text(item.name, style: TextStyle(color: chosen ? lightGold : Colors.white, fontSize: 16, fontWeight: chosen ? FontWeight.bold : FontWeight.normal)),
+                trailing: chosen ? Icon(Icons.check, color: primaryGold, size: 18) : null);
+            })),
     ]);
   }
 
@@ -563,35 +611,38 @@ class AstroEngine {
   static double degToRad(double d) => d * pi / 180;
   static double radToDeg(double r) => r * 180 / pi;
 
-  /// UTC offset in Athens at noon of [day], so clock-change days get the new time.
-  static Duration athensUtcOffset(DateTime day) =>
+  /// UTC offset in Greece at noon of [day], so clock-change days get the new time.
+  static Duration greekUtcOffset(DateTime day) =>
       tz.TZDateTime(tz.getLocation('Europe/Athens'), day.year, day.month, day.day, 12).timeZoneOffset;
 
-  /// Sunrise and sunset in Athens, in Athens time wherever the visitor is.
-  static Map<String, String> athensSunTimes(DateTime day) =>
-      getSunTimes(day, 37.98, 23.72, athensUtcOffset(day));
+  /// Sunrise and sunset at [place], in Greek time wherever the visitor is.
+  static Map<String, String> sunTimes(DateTime day, Place place) =>
+      getSunTimes(day, place.lat, place.lon, greekUtcOffset(day));
 
+  /// NOAA's solar equations, solved at the moment of the event itself and rounded to the minute.
   static Map<String, String> getSunTimes(DateTime date, double lat, double lon, Duration utcOffset) {
-    int dayOfYear = int.parse(DateFormat("D").format(date));
-    double lngHour = lon / 15, tRise = dayOfYear + ((6 - lngHour) / 24), tSet = dayOfYear + ((18 - lngHour) / 24);
-    double? calc(double t, bool isRise) {
-      double M = (0.9856 * t) - 3.289, L = M + (1.916 * sin(degToRad(M))) + (0.020 * sin(2 * degToRad(M))) + 282.634;
-      L = (L + 360) % 360; double RA = radToDeg(atan(0.91764 * tan(degToRad(L)))); RA = (RA + 360) % 360;
-      double LQ = (L / 90).floor() * 90, RQ = (RA / 90).floor() * 90; RA = (RA + (LQ - RQ)) / 15;
-      double sinDec = 0.39782 * sin(degToRad(L)), cosDec = cos(asin(sinDec));
-      double cosH = (cos(degToRad(90.833)) - (sinDec * sin(degToRad(lat)))) / (cosDec * cos(degToRad(lat)));
-      if (cosH > 1 || cosH < -1) return null;
-      double H = (isRise ? 360 - radToDeg(acos(cosH)) : radToDeg(acos(cosH))) / 15;
-      double UT = (H + RA - (0.06571 * t) - 6.622 - lngHour) % 24;
-      return (UT < 0) ? UT + 24 : UT;
+    final double midnight = DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(2000, 1, 1, 12)).inMinutes / 1440;
+    String event(int side) {
+      double minutes = 720 - 4 * lon; // UTC minutes of the day
+      for (var i = 0; i < 5; i++) {
+        final double t = (midnight + minutes / 1440) / 36525;
+        final double l0 = (280.46646 + t * 36000.76983) % 360, m = degToRad(357.52911 + t * 35999.05029), e = 0.016708634 - t * 0.000042037;
+        final double centre = sin(m) * (1.914602 - t * 0.004817) + sin(2 * m) * 0.019993 + sin(3 * m) * 0.000289;
+        final double node = degToRad(125.04 - 1934.136 * t), l = degToRad(l0 + centre - 0.00569 - 0.00478 * sin(node));
+        final double tilt = degToRad(23.4392911 - t * 0.0130042 + 0.00256 * cos(node)), declination = asin(sin(tilt) * sin(l));
+        final double y = pow(tan(tilt / 2), 2).toDouble(), l0r = degToRad(l0);
+        final double equation = 4 * radToDeg(y * sin(2 * l0r) - 2 * e * sin(m) + 4 * e * y * sin(m) * cos(2 * l0r) - 0.5 * y * y * sin(4 * l0r) - 1.25 * e * e * sin(2 * m));
+        // 90.833 degrees: refraction at the horizon and the sun's own radius
+        final double cosH = cos(degToRad(90.833)) / (cos(degToRad(lat)) * cos(declination)) - tan(degToRad(lat)) * tan(declination);
+        if (cosH.abs() > 1) return "--:--";
+        minutes = 720 - 4 * lon - equation + side * 4 * radToDeg(acos(cosH));
+      }
+      final int local = (minutes + utcOffset.inMinutes).round() % 1440;
+      return "${(local ~/ 60).toString().padLeft(2, '0')}:${(local % 60).toString().padLeft(2, '0')}";
     }
-    String fmt(double? ut) {
-      if (ut == null) return "--:--";
-      double lt = (ut + utcOffset.inMinutes / 60) % 24;
-      return "${lt.floor().toString().padLeft(2, '0')}:${((lt - lt.floor()) * 60).floor().toString().padLeft(2, '0')}";
-    }
-    return {'sunrise': fmt(calc(tRise, true)), 'sunset': fmt(calc(tSet, false))};
+    return {'sunrise': event(-1), 'sunset': event(1)};
   }
+
   static String getMoonPhaseIcon(DateTime date) {
     double diff = date.difference(DateTime(2000, 1, 6, 18, 14)).inSeconds / 86400.0;
     double p = (diff % 29.53059) / 29.53059;
