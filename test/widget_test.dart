@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:orthodoxy_widget_365/date_dialog.dart';
 import 'package:orthodoxy_widget_365/host_page.dart';
 import 'package:orthodoxy_widget_365/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,11 +62,11 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Νίκος');
     await tester.tap(find.byIcon(Icons.calendar_month));
     await tester.pumpAndSettle();
-    expect(find.byType(DatePickerDialog), findsOneWidget);
+    expect(find.byType(DateDialog), findsOneWidget);
 
     homeRequest.ring();
     await tester.pumpAndSettle();
-    expect(find.byType(DatePickerDialog), findsNothing);
+    expect(find.byType(DateDialog), findsNothing);
     expect(tester.widget<AnimatedOpacity>(panel).opacity, 0);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     expect(find.text('Φώτης, Φωτεινή κ.ά.'), findsOneWidget);
@@ -101,10 +102,15 @@ void main() {
     // Another year: Pascha of 2029, typed
     await tester.tap(find.byIcon(Icons.calendar_month));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.edit_outlined).evaluate().isEmpty ? find.byIcon(Icons.edit) : find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
-    await tester.enterText(find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(TextField)), '08/04/2029');
-    await tester.tap(find.text('ΟΚ'));
+    await tester.enterText(find.descendant(of: find.byType(DateDialog), matching: find.byType(TextField)), '31/04/2029');
+    await tester.testTextInput.receiveAction(TextInputAction.done); // Enter
+    await tester.pumpAndSettle();
+    expect(find.byType(DateDialog), findsOneWidget, reason: 'there is no 31 April');
+    expect(tester.widget<TextField>(find.descendant(of: find.byType(DateDialog), matching: find.byType(TextField))).decoration!.errorText, isNotEmpty);
+    await tester.enterText(find.descendant(of: find.byType(DateDialog), matching: find.byType(TextField)), '8/4/2029');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(find.text('8 Απριλίου 2029'), findsOneWidget);
     expect(find.text('Κυριακή του Πάσχα'), findsOneWidget);
@@ -116,6 +122,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('8 Απριλίου 2029'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  test('typed dates are read day first, with any usual separator', () {
+    for (final text in ['8/4/2029', '08/04/2029', '8.4.2029', '8-4-29', '8 4 2029', ' 08,04,29 ']) {
+      expect(parseTypedDate(text), DateTime(2029, 4, 8), reason: text);
+    }
+    for (final text in ['', '8/4', '31/4/2029', '29/2/2029', '4/13/2029', 'αύριο']) {
+      expect(parseTypedDate(text), isNull, reason: text);
+    }
   });
 
   testWidgets('announces a major feast across a month and year boundary', (tester) async {

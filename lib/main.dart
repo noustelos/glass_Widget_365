@@ -14,6 +14,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'church_calendar.dart';
+import 'date_dialog.dart';
 import 'greek_search.dart';
 import 'host_page.dart';
 import 'places.dart';
@@ -182,8 +183,8 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: const BorderSide(color: Colors.white24, width: 0.8)),
         headerForegroundColor: Colors.white,
-        headerHelpStyle: TextStyle(color: primaryGold, fontSize: 14, fontWeight: FontWeight.bold),
-        headerHeadlineStyle: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+        headerHelpStyle: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+        headerHeadlineStyle: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
         dividerColor: primaryGold.withOpacity(0.35),
         weekdayStyle: TextStyle(color: primaryGold, fontSize: 15, fontWeight: FontWeight.bold),
         dayStyle: const TextStyle(fontSize: 16),
@@ -200,11 +201,11 @@ class _OrthodoxyHomePageState extends State<OrthodoxyHomePage> {
   }
 
   Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
-      context: context, initialDate: widget.clock(), firstDate: DateTime(2024), lastDate: DateTime(2030, 12, 31),
+    final DateTime? picked = await showDialog<DateTime>(
+      context: context,
       // On the site a dark sheet would show as a square around the widget
       barrierColor: kIsWeb ? Colors.transparent : null,
-      builder: (context, child) => Theme(data: _calendarTheme, child: Center(child: SizedBox(width: 340, child: child!))),
+      builder: (context) => Theme(data: _calendarTheme, child: DateDialog(initialDate: widget.clock(), firstDate: DateTime(2024), lastDate: DateTime(2030, 12, 31))),
     );
     if (picked != null) {
       final result = _calendar?.entryFor(picked);
