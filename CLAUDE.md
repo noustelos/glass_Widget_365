@@ -166,7 +166,8 @@ The owner: the widget is useful because of the name days, and nobody should have
   - The iPhone widget shows as many names as stay easy to read (`FeastLayout.init`), so the small one sometimes shows two.
 - Proposed, not decided: (1) a tap on the iPhone widget opens the panel with every name (`widgetURL`; now it opens the app, whose card says
   «και 5 ακόμη»); (2) the everyday forms of `also` in the panel, under the names.
-- **Next:** the reel in both languages and the link pictures, which still show «κ.ά.» (the owner asked, 26 December 2026), and the reel's copies on noustelos.gr.
+- **Waiting for the owner's yes:** the new reel in both languages and the link pictures without «κ.ά.» (made on 26 December 2026 in `365_FINAL_PROD`, not
+  committed), and the reel's copies on noustelos.gr.
 
 ## English (approved by the owner and live, 26 December 2026)
 
