@@ -44,6 +44,26 @@ void main() {
     expect(missing, isEmpty);
   });
 
+  test('every text has its English, and no English is left without its text', () {
+    final calendar = loadCalendar();
+    final quotes = {
+      for (final e in calendar.upcoming(DateTime(2027, 1, 1))) (e['quote'] as String),
+      for (var d = DateTime(2024); d.year < 2031; d = DateTime(d.year, d.month, d.day + 1)) calendar.entryFor(d)!['quote'] as String,
+      for (final q in data('extra_quotes') as List) q['quote'] as String,
+    };
+    expect(quotes.difference(english.texts.keys.toSet()), isEmpty);
+    // A fixed day that always gives way to a movable feast may still have a text of its own.
+    final all = {...quotes, for (final f in Directory('assets/data').listSync().whereType<File>()) if (!RegExp('(en|names).json').hasMatch(f.path)) for (final e in json.decode(f.readAsStringSync()) as List) e['quote'] as String};
+    expect(english.texts.keys.toSet().difference(all), isEmpty);
+    for (final t in english.texts.values) {
+      expect(greekLetters.hasMatch(t as String), isFalse, reason: t);
+      expect(RegExp(r'^[A-Z“].*[.!?]$').hasMatch(t), isTrue, reason: t);
+    }
+    // Where each comes from, for whoever checks them.
+    final sources = json.decode(File('tool/english_text_sources.json').readAsStringSync()) as Map<String, dynamic>;
+    expect(sources.keys.toSet(), english.texts.keys.toSet());
+  });
+
   test('a name is found however it is spelled', () {
     const expected = {
       '12-06': ['nikos', 'Nikolaos', 'Nicholas', 'NICK', 'Nicolas', 'Νίκος', 'νικολαος'],

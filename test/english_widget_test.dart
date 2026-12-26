@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -60,6 +61,12 @@ void main() {
     expect(find.text('Athens'), findsOneWidget);
     expect(greekShown(tester), isEmpty);
 
+    await tester.tap(find.text('Translation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Love never fails.'), findsWidgets);
+    await tester.tap(find.text('Translation'));
+    await tester.pumpAndSettle();
+
     await tester.enterText(find.byType(TextField), 'nikos');
     await tester.pumpAndSettle();
     expect(find.text('6 December'), findsOneWidget);
@@ -80,6 +87,22 @@ void main() {
     expect(find.text('January 2027'), findsOneWidget);
     expect(tester.getCenter(find.text('M').first).dx, lessThan(tester.getCenter(find.text('S').first).dx));
     expect(greekShown(tester), isEmpty);
+  });
+
+  testWidgets('no English text is cut on the card, which shows four lines', (tester) async {
+    final texts = (json.decode(File('assets/data/en.json').readAsStringSync()) as Map)['texts'] as Map;
+    final cut = <String>[];
+    for (final f in Directory('assets/data').listSync().whereType<File>()) {
+      if (RegExp('(en|names|extra_quotes).json').hasMatch(f.path)) continue;
+      for (final e in json.decode(f.readAsStringSync()) as List) {
+        final painter = TextPainter(
+          text: TextSpan(text: texts[e['quote']], style: const TextStyle(fontFamily: 'GFSDidot', fontSize: 300 * 0.05, fontStyle: FontStyle.italic)),
+          textDirection: TextDirection.ltr, maxLines: 4, ellipsis: '…',
+        )..layout(maxWidth: 300 * 0.88);
+        if (painter.didExceedMaxLines) cut.add('${e['date'] ?? e['id']}: ${texts[e['quote']]}');
+      }
+    }
+    expect(cut, isEmpty);
   });
 
   for (final width in [300.0, 390.0]) {

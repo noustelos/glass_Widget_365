@@ -116,9 +116,15 @@ Opened with `?lang=en` in the address; without it the widget is Greek and does n
   knows English forms (Nicholas, John). For all 593 shown names it gives first the same day as the Greek search.
 - Titles were checked word by word against two published calendars (the English Wikipedia's «Eastern Orthodox liturgics» pages and
   orthocal.info). Psalms and Kingdoms are marked (LXX), because English Bibles number them differently.
-- Done: names, search, titles, sources, buttons, calendar, places. To do: 1. the 449 texts (New Testament from the World English Bible, Old
-  Testament from Brenton, the rest from a free translation or our own, marked), for the owner's approval; 2. links to the English
-  Wikipedia; 3. `en.html` of the landing page asks for `?lang=en`; then live, only when whole and approved.
+- `texts` (449, 26 December 2026): where each comes from is in `tool/english_text_sources.json`. 340 are copied word for word from
+  public-domain translations, checked by script: World English Bible (New Testament), Brenton (Old Testament), King James or American
+  Standard where those two do not say what our Greek says, Hapgood's Service Book of 1906 (hymns), Ante-Nicene and Nicene Fathers.
+  109 are `ours`, made from the ancient text, because no free translation was found or it says something else. An English-speaking
+  Orthodox reader should read those. A new text needs its English and its source: `test/english_test.dart` fails without them.
+- A few references differ from the Greek ones, because English Bibles number the verse differently (Κατά Ιωάννην 1:48 is John 1:47).
+- Done: names, search, titles, sources, buttons, calendar, places, texts. To do: 1. the owner's approval of the texts
+  (side by side: https://claude.ai/artifact/VSHA4Hm3FdtPqmBTwRpocm); 2. links to the English Wikipedia; 3. `en.html` of the landing page asks for `?lang=en`; then live, only
+  when whole and approved.
 - Do not run two `flutter test` commands at once: they write to the same `build/unit_test_assets` and one may crash. One command with
   several files is fine.
 
