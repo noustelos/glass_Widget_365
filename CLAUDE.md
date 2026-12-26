@@ -104,7 +104,7 @@ The bell is hidden on web, where notifications are never delivered. `flutter_loc
 
 Native SwiftUI home-screen widget (`com.orthodoxy365.orthodoxyWidget365.OrthodoxyWidget`) that reads `saint`/`quote` from `UserDefaults(suiteName: "group.orthodoxy365")`. **The Flutter side does not currently write to that app group** (no plugin for it in `pubspec.yaml`), so the widget shows fallback text — wiring this up (e.g. via `home_widget` or a platform channel) is pending App Store work. The `OrthodoxyWidgetLiveActivity` file is unmodified Xcode template code.
 
-## English (in progress, branch `feat/english`, not live)
+## English (approved by the owner and live, 26 December 2026)
 
 Opened with `?lang=en` in the address; without it the widget is Greek and does not even download the English data. The approved design is
 `docs/superpowers/specs/2026-12-26-english-widget-design.md`. Everything is in English except the ancient text.
@@ -127,9 +127,8 @@ Opened with `?lang=en` in the address; without it the widget is Greek and does n
   its feast day or its story compared with ours. 43 of the 382 titles have no article, so no «i». `python3 tool/check_wiki_links.py en` checks
   that all open. Namesakes left out on purpose: Theodora of Thessaloniki (29/8, ours is 5/4), Orestes of Cappadocia (13/12, ours 10/11),
   Saint George for George of Cyprus. For 7/5 the link is Cyril of Jerusalem, whose article tells of the cross in the sky.
-- All parts are done. The English page of the landing site asks for `?lang=en` on its own branch `feat/english-widget`, also not live.
-  To go live, only with the owner's yes: first this branch to `main`, then that one. After that, the film and the link picture of the
-  English page still show the Greek widget.
+- The English page of the landing site (365orthodoxy.com/en) asks for `?lang=en`. To do: the film and the link picture of that page still
+  show the Greek widget; the 109 texts marked `ours` are to be read by an English-speaking Orthodox reader.
 - Do not run two `flutter test` commands at once: they write to the same `build/unit_test_assets` and one may crash. One command with
   several files is fine.
 
