@@ -1,11 +1,11 @@
 {
-    "name": "orthodoxy_widget_365",
-    "short_name": "orthodoxy_widget_365",
+    "name": "365orthodoxy",
+    "short_name": "365orthodoxy",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#4A111C",
+    "theme_color": "#4A111C",
+    "description": "Ποιος γιορτάζει σήμερα: το ορθόδοξο εορτολόγιο",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

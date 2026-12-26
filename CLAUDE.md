@@ -38,7 +38,10 @@ fvm flutter build ipa --release              # iOS (App Store; CocoaPods under i
 
 ## Deployment
 
-Pushing to `main` triggers `.github/workflows/deploy.yml`: Flutter 3.24.5 → `flutter build web --release` → Cloudflare Pages. So **deployment to production happens on every push to main**.
+Pushing to `main` triggers `.github/workflows/deploy.yml`: Flutter 3.24.5 → `flutter build web --web-renderer html --release` → Cloudflare Pages. So **deployment to production happens on every push to main**, and the workflow runs no tests: run them first.
+
+- Keep `--web-renderer html` there. Without it (until the audit of 26 December 2026) Chrome fetched 2.2 MB of CanvasKit and fonts from Google, and the moon was drawn dark.
+- Keep `{{flutter_service_worker_version}}` in `web/index.html`. With a fixed number there, returning visitors got the previous version on their first visit after each deployment.
 
 Quirk: ~105 files under `build/web/` are committed to git (the deploy predates CI). CI rebuilds from source, so local `build/web` diffs (e.g. `flutter_bootstrap.js`) are noise — don't treat them as meaningful changes, but don't casually delete the tracked files either.
 
@@ -50,9 +53,11 @@ The UI lives in `lib/main.dart`. Pure-Dart files hold the logic: `lib/church_cal
 
 - **`OrthodoxyHomePage`** — the entire app state: today/tomorrow data, search, date picker, reminders, and a three-layer stacked UI (main card → "micro drawer" toolbar → full-screen "macro drawer" with search/calendar). All sizes are proportional to a clamped width `w` (300–380px) so the widget scales — keep new UI dimensions as multiples of `w`, not absolute pixels.
 - **`GlassWidget`** — the reusable glassmorphism container (BackdropFilter blur + gradient borders/shadows, all proportional to width). Every card uses it.
+- **`_showDay`** — today's data; a timer runs it again within a minute after midnight, so a page left open moves to the new day.
 - **`lib/host_page.dart`** — on the web, the message `365orthodoxy:home` from the page around the widget brings it back to its first view
   (`_goHome`: drawers, calendar and search closed; the chosen place stays). The landing page sends it when the opened phone is closed.
-- **The calendar** (`_selectDate`, `_calendarTheme`) — Greek, week from Monday (`flutter_localizations`), in the widget's wine red, gold and Didot. No dark
+  Copy and share work inside another page only if its iframe has `allow="clipboard-write; web-share"`.
+- **The calendar** (from 2024 to four years ahead; `_selectDate`, `_calendarTheme`, `lib/date_dialog.dart`: our own dialog, because in Flutter's one Enter goes to «Ακύρωση») — Greek, week from Monday (`flutter_localizations`), in the widget's wine red, gold and Didot. No dark
   sheet behind it on the web, where it would show as a square inside the phone.
 - **`AstroEngine`** — sunrise/sunset (NOAA's equations; within a minute of the US Naval Observatory's published times, see `test/sun_times_test.dart`) and moon phase. The visitor picks the place in the search panel; Athens is the default and the name is always shown. Times are always Greek time (`Europe/Athens` via `timezone`), never the visitor's zone.
 - **`lib/places.dart`** — the 93 towns and islands of Greece and Cyprus (coordinates from GeoNames, not from memory), Athens first and the rest alphabetical, with other words people may search for (town, island group, region). No location permission is asked, on purpose.
@@ -166,4 +171,5 @@ Agreed with the owner (July 2026) — do these when asked, roughly in this order
 - Implemented as `MobileBackground` in `lib/main.dart`: a dark gradient with soft gold/blue radial orbs, rendered behind the widget stack only when `!kIsWeb`. The web build stays fully transparent — keep any future mobile-only chrome behind the same `kIsWeb` guard. Visual check on an iOS simulator / Android emulator is still pending.
 
 ### Smaller items
-- `_calculateAstroData` and today's feast are worked out when the widget opens; a page left open past midnight keeps showing the day before.
+- Copy gives no sign that it worked, and copy and share always send the ancient text, even when the modern Greek is showing. For the owner to decide.
+- Not tried yet on a real phone or in Safari: typing a date and Enter, share.
