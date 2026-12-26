@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The web widget is live and finished. The apps are paused: do not go on with them, nor remind the owner of them, until the owner brings them up. The idea
 then is to pay the stores' fees and try them for a year.
-- All the app work is on branch `feat/ios-widget`, not on `main`. It also changes `lib/`, so merging it into `main` puts a new web widget live: look at it first.
+- All the app work is on branch `feat/ios-widget` (also on GitHub, as a backup), not on `main`. It also changes `lib/`, so merging it into `main` puts a new web widget live: look at it first.
 - The iPhone app opens and works in the simulator, with its icon, name, widgets and reminders. Android was never built.
 - To do when it starts again, in this order: (1) see what changed in Xcode, iOS and the stores' rules since December 2026; (2) the owner decides whether the app shows
   which of the phone's contacts celebrate, as nearly every similar app does (ours does not); (3) the privacy manifest; (4) CocoaPods (ask before downloading) and the
@@ -53,6 +53,7 @@ The Desktop is kept in iCloud. When the disk is nearly full, macOS empties the l
 in iCloud. Nothing is lost: the file is still listed and comes back when it is opened. But a build or a test that reads thousands of them seems to hang.
 - Before a slow build, count them: `find . -type f -flags +dataless | wc -l`
 - Bring them back, many at once (needs the internet): `find . -type f -flags +dataless -print0 | xargs -0 -P 16 cat > /dev/null`
+- It happens to `.git` too: a push then stops with «mmap failed: Operation timed out». Bring the files back with the same command (`find .git ...`) and push again.
 - Do not reinstall or delete anything because of this. macOS had also emptied Playwright's browsers (`~/Library/Caches/ms-playwright`): run the
   tests with the installed Chrome (`channel: 'chrome'`).
 
