@@ -18,6 +18,10 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body style="background-color: transparent; margin: 0; padding: 0;"> 
+  <script>
+    // ?lang=en opens the English widget (lib/words.dart); screen readers need to know
+    if (new URLSearchParams(location.search).get('lang') === 'en') document.documentElement.lang = 'en';
+  </script>
   <script src="flutter.js" defer></script>
   <script>
     window.addEventListener('load', function(ev) {

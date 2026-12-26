@@ -82,6 +82,9 @@ bool _hasName(String title, String name) {
           (word.length == stem.length || _endings.contains(word.substring(stem.length)))));
 }
 
+/// The same for a title and a name as they are written.
+bool titleHasName(String title, String name) => _hasName(normalizeGreek(title), normalizeGreek(name));
+
 /// Entries whose name day or feast matches [query], best match first.
 List<Map<String, dynamic>> searchSaints(List<Map<String, dynamic>> entries, String query) {
   final String q = normalizeGreek(query).trim();

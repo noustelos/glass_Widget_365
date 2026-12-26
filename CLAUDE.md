@@ -141,6 +141,34 @@ is there: `pod install`, build, look at all three in the simulator and on a real
 `OrthodoxyWidgetExtension.entitlements` is no longer used. Android has no code yet. The phone on the landing page should
 one day show the same design.
 
+## English (approved by the owner and live, 26 December 2026)
+
+Opened with `?lang=en` in the address; without it the widget is Greek and does not even download the English data. The approved design is
+`docs/superpowers/specs/2026-12-26-english-widget-design.md`. Everything is in English except the ancient text.
+- `lib/words.dart` holds the words of the screens in both languages: a new word on a screen goes there, never into `main.dart`.
+- `assets/data/en.json` is keyed by the **Greek text** (`saints`, `references`, `texts`, `links`). Change a Greek title or
+  reference and its key must change too; `test/english_test.dart` fails if one has no English.
+- `lib/english.dart` turns a Greek day into an English one with the same fields (`greek` holds the original).
+- `lib/latin_search.dart`: names are spelled by the passport rule (ELOT 743), not stored. Search compares sounds (Giorgos, Yiorgos) and
+  knows English forms (Nicholas, John). For all 593 shown names it gives first the same day as the Greek search.
+- Titles were checked word by word against two published calendars (the English Wikipedia's «Eastern Orthodox liturgics» pages and
+  orthocal.info). Psalms and Kingdoms are marked (LXX), because English Bibles number them differently.
+- `texts` (449, 26 December 2026): where each comes from is in `tool/english_text_sources.json`. 340 are copied word for word from
+  public-domain translations, checked by script: World English Bible (New Testament), Brenton (Old Testament), King James or American
+  Standard where those two do not say what our Greek says, Hapgood's Service Book of 1906 (hymns), Ante-Nicene and Nicene Fathers.
+  109 are `ours`, made from the ancient text, because no free translation was found or it says something else. An English-speaking
+  Orthodox reader should read those. A new text needs its English and its source: `test/english_test.dart` fails without them.
+- A few references differ from the Greek ones, because English Bibles number the verse differently (Κατά Ιωάννην 1:48 is John 1:47).
+- The owner approved the texts on 26 December 2026 (side by side: https://claude.ai/artifact/VSHA4Hm3FdtPqmBTwRpocm).
+- `links` (341, 26 December 2026): what the «i» opens, in the English Wikipedia. Chosen as the Greek ones were: the article was opened, and
+  its feast day or its story compared with ours. 43 of the 382 titles have no article, so no «i». `python3 tool/check_wiki_links.py en` checks
+  that all open. Namesakes left out on purpose: Theodora of Thessaloniki (29/8, ours is 5/4), Orestes of Cappadocia (13/12, ours 10/11),
+  Saint George for George of Cyprus. For 7/5 the link is Cyril of Jerusalem, whose article tells of the cross in the sky.
+- The English page of the landing site (365orthodoxy.com/en) asks for `?lang=en`. To do: the film and the link picture of that page still
+  show the Greek widget; the 109 texts marked `ours` are to be read by an English-speaking Orthodox reader.
+- Do not run two `flutter test` commands at once: they write to the same `build/unit_test_assets` and one may crash. One command with
+  several files is fine.
+
 ## The quotes (checked 26 December 2026)
 
 Approved by the owner and put live on 26 December 2026. The owner wants the Greek to be exact; clergy are part of the audience.
